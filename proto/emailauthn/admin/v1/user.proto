@@ -1,0 +1,23 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+enum ExportFormat {
+  EXPORT_FORMAT_UNSPECIFIED = 0;
+  // RFC 4180 with a header row.
+  EXPORT_FORMAT_CSV = 1;
+  // One JSON object per line, proto3 JSON field names.
+  EXPORT_FORMAT_JSONL = 2;
+}
+
+// A credential an admin clears from a user, or a change it forces.
+enum CredentialReset {
+  CREDENTIAL_RESET_UNSPECIFIED = 0;
+  CREDENTIAL_RESET_PASSWORD = 1;
+  // The next sign-in asks for a new password.
+  CREDENTIAL_RESET_REQUIRE_PASSWORD_CHANGE = 2;
+  CREDENTIAL_RESET_TOTP = 3;
+  CREDENTIAL_RESET_RECOVERY_CODES = 4;
+  CREDENTIAL_RESET_PASSKEYS = 5;
+  CREDENTIAL_RESET_SOCIAL_IDENTITIES = 6;
+}

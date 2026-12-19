@@ -1,0 +1,62 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum OidcClientKind {
+  OIDC_CLIENT_KIND_UNSPECIFIED = 0;
+  // A server that can keep a secret. Authenticates to the token endpoint.
+  OIDC_CLIENT_KIND_CONFIDENTIAL = 1;
+  // A browser or native app. No secret; PKCE alone.
+  OIDC_CLIENT_KIND_PUBLIC = 2;
+}
+
+// An application that signs users in through the project's OpenID Connect endpoints.
+message OidcClient {
+  // `projects/{project}/oidcClients/{oidc_client}`. Output only.
+  string name = 1;
+  // Required.
+  string display_name = 2;
+  // Required; immutable.
+  OidcClientKind kind = 3;
+  // Output only.
+  string client_id = 4;
+  // Exact URIs.
+  repeated string redirect_uris = 5;
+  // Exact URIs RP-initiated logout may return to.
+  repeated string post_logout_redirect_uris = 6;
+  // `projects/{project}/groups/{group}`: only their group members may sign in. Empty admits every user.
+  repeated string allowed_groups = 7;
+  // Ignore the browser session: every authorization runs the hosted page.
+  bool always_reauthenticate = 8;
+  // May call the introspection endpoint. Confidential clients only.
+  bool introspection_allowed = 9;
+  // Output only.
+  string logo_uri = 10;
+  // Output only.
+  repeated OidcClientSecret secrets = 11;
+  // Output only.
+  google.protobuf.Timestamp create_time = 12;
+  // Output only.
+  google.protobuf.Timestamp update_time = 13;
+  // The stored logo's SHA-256 in lowercase hex, computed when it was uploaded; empty without one.
+  // Output only.
+  string logo_sha256 = 14;
+  // AIP-154. Secrets and the logo change it too.
+  string etag = 15;
+}
+
+// At most two per client, so one can replace the other without downtime.
+message OidcClientSecret {
+  // `projects/{project}/oidcClients/{oidc_client}/secrets/{secret}`. Output only.
+  string name = 1;
+  // `ea_cs_…`, returned once by create. Output only.
+  string secret = 2;
+  // Output only.
+  string hint = 3;
+  // Output only.
+  google.protobuf.Timestamp create_time = 4;
+  // Output only.
+  google.protobuf.Timestamp last_use_time = 5;
+}

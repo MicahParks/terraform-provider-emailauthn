@@ -1,0 +1,48 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/abuse_rules.proto";
+import "google/protobuf/field_mask.proto";
+
+service AbuseRulesService {
+  // AIP-131, AIP-156.
+  rpc GetAbuseRules(GetAbuseRulesRequest) returns (GetAbuseRulesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134, AIP-156.
+  rpc UpdateAbuseRules(UpdateAbuseRulesRequest) returns (UpdateAbuseRulesResponse);
+  // Restores the limits a new project starts with and turns CAPTCHA off, dropping its secret. AIP-136.
+  rpc ResetAbuseRules(ResetAbuseRulesRequest) returns (ResetAbuseRulesResponse);
+}
+
+message GetAbuseRulesRequest {
+  // `projects/{project}/abuseRules`. Required.
+  string name = 1;
+}
+
+message GetAbuseRulesResponse {
+  AbuseRules abuse_rules = 1;
+}
+
+message UpdateAbuseRulesRequest {
+  // Required. `name` selects the project's rules; `etag`, when set, must match the current one.
+  AbuseRules abuse_rules = 1;
+  // Paths among every field that is not output only. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateAbuseRulesResponse {
+  AbuseRules abuse_rules = 1;
+}
+
+message ResetAbuseRulesRequest {
+  // `projects/{project}/abuseRules`. Required.
+  string name = 1;
+  // When set, must match the rules' current etag.
+  string etag = 2;
+}
+
+message ResetAbuseRulesResponse {
+  AbuseRules abuse_rules = 1;
+}

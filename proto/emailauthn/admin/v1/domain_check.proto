@@ -1,0 +1,50 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/email_provider.proto";
+import "google/protobuf/timestamp.proto";
+
+enum DnsRecordKind {
+  DNS_RECORD_KIND_UNSPECIFIED = 0;
+  DNS_RECORD_KIND_SPF = 1;
+  DNS_RECORD_KIND_DKIM = 2;
+  DNS_RECORD_KIND_DMARC = 3;
+  DNS_RECORD_KIND_MX = 4;
+}
+
+enum DnsFindingStatus {
+  DNS_FINDING_STATUS_UNSPECIFIED = 0;
+  DNS_FINDING_STATUS_PASS = 1;
+  // Works, but weaker than it should be.
+  DNS_FINDING_STATUS_WARN = 2;
+  DNS_FINDING_STATUS_FAIL = 3;
+  // The lookup itself failed.
+  DNS_FINDING_STATUS_UNKNOWN = 4;
+}
+
+message DnsFinding {
+  DnsRecordKind kind = 1;
+  DnsFindingStatus status = 2;
+  // The name that was queried.
+  string host = 3;
+  // The record found, if any.
+  string value = 4;
+  // What the status means here.
+  string message = 5;
+  // What to change, when something should change.
+  string recommendation = 6;
+}
+
+// The DNS health of the domain in the email provider's from address.
+message DomainCheck {
+  // `projects/{project}/domainCheck`.
+  string name = 1;
+  string domain = 2;
+  google.protobuf.Timestamp check_time = 3;
+  repeated DnsFinding findings = 4;
+  // DKIM selectors to look for beside the provider's usual ones.
+  repeated string dkim_selectors = 5;
+  // The provider whose records the check expected.
+  EmailProviderKind provider_kind = 6;
+}

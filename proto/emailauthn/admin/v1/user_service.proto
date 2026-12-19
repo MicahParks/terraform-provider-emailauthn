@@ -1,0 +1,189 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/user.proto";
+import "emailauthn/v1/password.proto";
+import "emailauthn/v1/session.proto";
+import "emailauthn/v1/user.proto";
+import "emailauthn/v1/user_service.proto";
+import "google/protobuf/field_mask.proto";
+
+// A project's end users, with the same `emailauthn.v1.User` the product API returns.
+service ProjectUserService {
+  // AIP-131.
+  rpc GetProjectUser(GetProjectUserRequest) returns (GetProjectUserResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Newest first. POST only: the filter may carry an address. AIP-132.
+  rpc ListProjectUsers(ListProjectUsersRequest) returns (ListProjectUsersResponse);
+  // Creates a user without a flow. AIP-133.
+  rpc CreateProjectUser(CreateProjectUserRequest) returns (CreateProjectUserResponse);
+  // AIP-134.
+  rpc UpdateProjectUser(UpdateProjectUserRequest) returns (UpdateProjectUserResponse);
+  // Deletes the user and every credential and session. AIP-135.
+  rpc DeleteProjectUser(DeleteProjectUserRequest) returns (DeleteProjectUserResponse);
+  // Replaces the user's primary address, which is removed, and notifies the old one. Sessions stay. AIP-136.
+  rpc ChangeProjectUserEmail(ChangeProjectUserEmailRequest) returns (ChangeProjectUserEmailResponse);
+  // Removes an address other than the primary. AIP-135.
+  rpc DeleteProjectUserEmail(DeleteProjectUserEmailRequest) returns (DeleteProjectUserEmailResponse);
+  // Creates up to 500 users, with password hashes from another system. Each succeeds or fails alone. AIP-136.
+  rpc ImportProjectUsers(ImportProjectUsersRequest) returns (ImportProjectUsersResponse);
+  // One page of an export; writes `users.exported`. AIP-136.
+  rpc ExportProjectUsers(ExportProjectUsersRequest) returns (ExportProjectUsersResponse);
+  // Clears a user's password, TOTP, passkeys, or social identity, or forces a password change. AIP-136.
+  rpc ResetProjectUserCredentials(ResetProjectUserCredentialsRequest) returns (ResetProjectUserCredentialsResponse);
+  // AIP-132.
+  rpc ListProjectUserSessions(ListProjectUserSessionsRequest) returns (ListProjectUserSessionsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // `name` one session, or a user's every one. AIP-136.
+  rpc RevokeProjectUserSessions(RevokeProjectUserSessionsRequest) returns (RevokeProjectUserSessionsResponse);
+}
+
+message GetProjectUserRequest {
+  // `projects/{project}/users/{user}`. Required.
+  string name = 1;
+}
+
+message GetProjectUserResponse {
+  emailauthn.v1.User user = 1;
+}
+
+message ListProjectUsersRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // At most 200. Defaults to 50.
+  int32 page_size = 2;
+  string page_token = 3;
+  // Case-insensitive substring of any address.
+  string email_contains = 4;
+  // `projects/{project}/groups/{group}`: only its group members.
+  string group = 5;
+  // Only users with more than one address.
+  bool multiple_emails = 6;
+}
+
+message ListProjectUsersResponse {
+  repeated emailauthn.v1.User users = 1;
+  string next_page_token = 2;
+}
+
+message CreateProjectUserRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required. As `emailauthn.v1.CreateUserRequest` without its own parent.
+  emailauthn.v1.CreateUserRequest request = 2;
+}
+
+message CreateProjectUserResponse {
+  emailauthn.v1.User user = 1;
+}
+
+message UpdateProjectUserRequest {
+  // Required. `name`, `projects/{project}/users/{user}`, selects the user.
+  emailauthn.v1.User user = 1;
+  // Paths among `display_name`, `external_id`, `metadata`, `custom_claims`, `blocked`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateProjectUserResponse {
+  emailauthn.v1.User user = 1;
+}
+
+message DeleteProjectUserRequest {
+  // `projects/{project}/users/{user}`. Required.
+  string name = 1;
+  // Also redact the user from the security log: their addresses and labels become `[redacted]`, and `detail`, IP addresses, and user agents are cleared on their events (a staff member's own IP address and user agent are kept).
+  bool redact_events = 2;
+}
+
+message DeleteProjectUserResponse {}
+
+message ChangeProjectUserEmailRequest {
+  // `projects/{project}/users/{user}`. Required.
+  string user = 1;
+  // Stored as verified without asking the user: send only an address known to be theirs. Required.
+  string address = 2;
+}
+
+message ChangeProjectUserEmailResponse {
+  emailauthn.v1.User user = 1;
+}
+
+message DeleteProjectUserEmailRequest {
+  // `projects/{project}/users/{user}/emails/{user_email}`. Required.
+  string name = 1;
+}
+
+message DeleteProjectUserEmailResponse {
+  emailauthn.v1.User user = 1;
+}
+
+message ImportProjectUsersRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // 1 to 500. Required.
+  repeated emailauthn.v1.ImportedUser users = 2;
+}
+
+message ImportProjectUsersResponse {
+  // One per request entry, in order.
+  repeated emailauthn.v1.ImportUserResult results = 1;
+}
+
+message ExportProjectUsersRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  ExportFormat format = 2;
+  // At most 1000. Defaults to 1000.
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ExportProjectUsersResponse {
+  // This page's rows; the first page of CSV starts with the header. Never password hashes or secrets.
+  bytes content = 1;
+  string next_page_token = 2;
+}
+
+message ResetProjectUserCredentialsRequest {
+  // `projects/{project}/users/{user}`. Required.
+  string name = 1;
+  // Required, at least one.
+  repeated CredentialReset resets = 2;
+  // Proceed even when the user is left only email. Refused when they would be left nothing.
+  bool force = 3;
+  bool revoke_sessions = 4;
+  // Sets a password instead of only clearing one.
+  emailauthn.v1.PasswordHash password_hash = 5;
+}
+
+message ResetProjectUserCredentialsResponse {
+  emailauthn.v1.User user = 1;
+}
+
+message ListProjectUserSessionsRequest {
+  // `projects/{project}/users/{user}`. Required.
+  string parent = 1;
+  // At most 200. Defaults to 50.
+  int32 page_size = 2;
+  string page_token = 3;
+  // Include revoked and expired sessions.
+  bool show_inactive = 4;
+}
+
+message ListProjectUserSessionsResponse {
+  repeated emailauthn.v1.Session sessions = 1;
+  string next_page_token = 2;
+}
+
+message RevokeProjectUserSessionsRequest {
+  // `projects/{project}/users/{user}/sessions/{session}` or `projects/{project}/users/{user}`. Required.
+  string name = 1;
+}
+
+message RevokeProjectUserSessionsResponse {
+  int32 revoked_count = 1;
+}

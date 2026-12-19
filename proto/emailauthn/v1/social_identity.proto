@@ -1,0 +1,35 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum SocialProviderKind {
+  SOCIAL_PROVIDER_KIND_UNSPECIFIED = 0;
+  SOCIAL_PROVIDER_KIND_GOOGLE = 1;
+  SOCIAL_PROVIDER_KIND_APPLE = 2;
+  SOCIAL_PROVIDER_KIND_GITHUB = 3;
+  SOCIAL_PROVIDER_KIND_MICROSOFT = 4;
+  SOCIAL_PROVIDER_KIND_GITLAB = 5;
+  SOCIAL_PROVIDER_KIND_DISCORD = 6;
+  // Any OpenID Connect provider by issuer.
+  SOCIAL_PROVIDER_KIND_OIDC = 7;
+}
+
+// A user's account at a social provider, linked as a way to sign in.
+message SocialIdentity {
+  // `projects/{project}/users/{user}/socialIdentities/{social_identity}`. Output only.
+  string name = 1;
+  // The provider's ID, such as `google`. Output only.
+  string provider = 2;
+  // Output only.
+  SocialProviderKind kind = 3;
+  // The provider's stable ID for the account. Output only.
+  string subject = 4;
+  // The address the provider gave at the last sign-in. Output only.
+  string email = 5;
+  // Output only.
+  google.protobuf.Timestamp create_time = 6;
+  // Output only.
+  google.protobuf.Timestamp last_use_time = 7;
+}

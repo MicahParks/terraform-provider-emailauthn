@@ -1,0 +1,124 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/webhook.proto";
+import "google/protobuf/field_mask.proto";
+
+// A project's webhook endpoints and their deliveries.
+service WebhookService {
+  // AIP-133.
+  rpc CreateWebhookEndpoint(CreateWebhookEndpointRequest) returns (CreateWebhookEndpointResponse);
+  // AIP-131.
+  rpc GetWebhookEndpoint(GetWebhookEndpointRequest) returns (GetWebhookEndpointResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-132.
+  rpc ListWebhookEndpoints(ListWebhookEndpointsRequest) returns (ListWebhookEndpointsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134.
+  rpc UpdateWebhookEndpoint(UpdateWebhookEndpointRequest) returns (UpdateWebhookEndpointResponse);
+  // AIP-135.
+  rpc DeleteWebhookEndpoint(DeleteWebhookEndpointRequest) returns (DeleteWebhookEndpointResponse);
+  // Replaces the signing secret and returns the new one. AIP-136.
+  rpc RotateWebhookEndpointSecret(RotateWebhookEndpointSecretRequest) returns (RotateWebhookEndpointSecretResponse);
+  // Queues a sample `user.created` event for the endpoint. AIP-136.
+  rpc SendTestWebhook(SendTestWebhookRequest) returns (SendTestWebhookResponse);
+  // Newest first. AIP-132.
+  rpc ListWebhookDeliveries(ListWebhookDeliveriesRequest) returns (ListWebhookDeliveriesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Schedules another attempt now. AIP-136.
+  rpc RetryWebhookDelivery(RetryWebhookDeliveryRequest) returns (RetryWebhookDeliveryResponse);
+}
+
+message CreateWebhookEndpointRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  WebhookEndpoint webhook_endpoint = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateWebhookEndpointResponse {
+  WebhookEndpoint webhook_endpoint = 1;
+}
+
+message GetWebhookEndpointRequest {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}`. Required.
+  string name = 1;
+}
+
+message GetWebhookEndpointResponse {
+  WebhookEndpoint webhook_endpoint = 1;
+}
+
+message ListWebhookEndpointsRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+}
+
+message ListWebhookEndpointsResponse {
+  repeated WebhookEndpoint webhook_endpoints = 1;
+}
+
+message UpdateWebhookEndpointRequest {
+  // Required. `name` selects the endpoint; `etag`, when set, must match the current one.
+  WebhookEndpoint webhook_endpoint = 1;
+  // Paths among `uri`, `event_types`, `disabled`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateWebhookEndpointResponse {
+  WebhookEndpoint webhook_endpoint = 1;
+}
+
+message DeleteWebhookEndpointRequest {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}`. Required.
+  string name = 1;
+  // When set, must match the endpoint's current etag.
+  string etag = 2;
+}
+
+message DeleteWebhookEndpointResponse {}
+
+message RotateWebhookEndpointSecretRequest {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}`. Required.
+  string name = 1;
+}
+
+message RotateWebhookEndpointSecretResponse {
+  WebhookEndpoint webhook_endpoint = 1;
+}
+
+message SendTestWebhookRequest {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}`. Required.
+  string name = 1;
+}
+
+message SendTestWebhookResponse {
+  WebhookDelivery delivery = 1;
+}
+
+message ListWebhookDeliveriesRequest {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}`. Required.
+  string parent = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListWebhookDeliveriesResponse {
+  repeated WebhookDelivery deliveries = 1;
+  string next_page_token = 2;
+}
+
+message RetryWebhookDeliveryRequest {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}/deliveries/{delivery}`. Required.
+  string name = 1;
+}
+
+message RetryWebhookDeliveryResponse {
+  WebhookDelivery delivery = 1;
+}

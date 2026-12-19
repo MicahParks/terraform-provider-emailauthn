@@ -1,0 +1,54 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum SessionRevokeCause {
+  SESSION_REVOKE_CAUSE_UNSPECIFIED = 0;
+  SESSION_REVOKE_CAUSE_SIGN_OUT = 1;
+  // The user ended it from another session.
+  SESSION_REVOKE_CAUSE_USER = 2;
+  // A project member, in the dashboard or the management API.
+  SESSION_REVOKE_CAUSE_ADMIN = 3;
+  SESSION_REVOKE_CAUSE_PASSWORD_CHANGED = 4;
+  SESSION_REVOKE_CAUSE_USER_BLOCKED = 5;
+  // RP-initiated logout ended its browser session.
+  SESSION_REVOKE_CAUSE_LOGOUT = 6;
+  SESSION_REVOKE_CAUSE_REUSE_DETECTED = 7;
+  // Not written: forgetting an encryption key deletes the sessions it sealed.
+  SESSION_REVOKE_CAUSE_KEY_FORGOTTEN = 8;
+  // A secret key.
+  SESSION_REVOKE_CAUSE_SECRET_KEY = 9;
+}
+
+// A signed-in user on one device, kept alive by refreshing.
+message Session {
+  // `projects/{project}/users/{user}/sessions/{session}`. Output only.
+  string name = 1;
+  // Output only.
+  google.protobuf.Timestamp create_time = 2;
+  // Output only.
+  google.protobuf.Timestamp last_refresh_time = 3;
+  // Output only.
+  google.protobuf.Timestamp expire_time = 4;
+  // Output only.
+  google.protobuf.Timestamp revoke_time = 5;
+  // Output only.
+  string ip_address = 6;
+  // Output only.
+  string user_agent = 7;
+  // RFC 8176 method references of the last authentication: `email`, `pwd`, `otp`, `rec`, `hwk`, `swk`,
+  // `user`, `fed`, `mfa`. Output only.
+  repeated string amr = 8;
+  // Assurance of the last authentication, 1 or 2. Output only.
+  int32 aal = 9;
+  // When the user last authenticated on this session, at sign-in or step-up. Output only.
+  google.protobuf.Timestamp auth_time = 10;
+  // The OIDC client's ID when the token endpoint created it. Output only.
+  string oidc_client_id = 11;
+  // True for the session of the access token that made the request. Output only.
+  bool current = 12;
+  // Output only.
+  SessionRevokeCause revoke_cause = 13;
+}

@@ -1,0 +1,68 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/sign_in_policy.proto";
+import "google/protobuf/field_mask.proto";
+
+service SignInPolicyService {
+  // AIP-131, AIP-156.
+  rpc GetSignInPolicy(GetSignInPolicyRequest) returns (GetSignInPolicyResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Refused when it would leave no first factor enabled. AIP-134, AIP-156.
+  rpc UpdateSignInPolicy(UpdateSignInPolicyRequest) returns (UpdateSignInPolicyResponse);
+  // Restores every field to the value a new project starts with, the RP ID included; refused while
+  // passkeys are registered under another RP ID. AIP-136.
+  rpc ResetSignInPolicy(ResetSignInPolicyRequest) returns (ResetSignInPolicyResponse);
+  // The `/.well-known/webauthn` document the RP ID's host serves when an allowed origin is
+  // cross-site. The instance serves it itself when the RP ID is its own host. AIP-136.
+  rpc GetPasskeyRelatedOrigins(GetPasskeyRelatedOriginsRequest) returns (GetPasskeyRelatedOriginsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetSignInPolicyRequest {
+  // `projects/{project}/signInPolicy`. Required.
+  string name = 1;
+}
+
+message GetSignInPolicyResponse {
+  SignInPolicy sign_in_policy = 1;
+}
+
+message UpdateSignInPolicyRequest {
+  // Required. `name` selects the project's policy; `etag`, when set, must match the current one.
+  SignInPolicy sign_in_policy = 1;
+  // Paths among `email_enabled`, `email_preset`, `password_enabled`, `password_min_length`,
+  // `password_breach_check`, `password_at_sign_up`, `passkey_enabled`, `passkey_rp_id`,
+  // `passkey_satisfies_mfa`, `passkey_enrollment_prompt`, `mfa`, `mfa_totp`, `mfa_passkey`,
+  // `sign_ups_enabled`, `auto_link_social`, `one_email_per_user`, `reauthentication_window`,
+  // `security_notices`, `new_device_notices`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateSignInPolicyResponse {
+  SignInPolicy sign_in_policy = 1;
+}
+
+message ResetSignInPolicyRequest {
+  // `projects/{project}/signInPolicy`. Required.
+  string name = 1;
+  // When set, must match the policy's current etag.
+  string etag = 2;
+}
+
+message ResetSignInPolicyResponse {
+  SignInPolicy sign_in_policy = 1;
+}
+
+message GetPasskeyRelatedOriginsRequest {
+  // `projects/{project}/signInPolicy`. Required.
+  string name = 1;
+}
+
+message GetPasskeyRelatedOriginsResponse {
+  // `{"origins": [...]}`, to serve as `application/json` at `https://{passkey_rp_id}/.well-known/webauthn`.
+  string content = 1;
+}

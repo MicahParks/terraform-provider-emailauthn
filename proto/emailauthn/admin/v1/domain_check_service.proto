@@ -1,0 +1,33 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/domain_check.proto";
+
+service DomainCheckService {
+  // The last run. Not found before the first. AIP-131, AIP-156.
+  rpc GetDomainCheck(GetDomainCheckRequest) returns (GetDomainCheckResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Queries DNS now and stores the result. AIP-136.
+  rpc RunDomainCheck(RunDomainCheckRequest) returns (RunDomainCheckResponse);
+}
+
+message GetDomainCheckRequest {
+  // `projects/{project}/domainCheck`. Required.
+  string name = 1;
+}
+
+message GetDomainCheckResponse {
+  DomainCheck domain_check = 1;
+}
+
+message RunDomainCheckRequest {
+  // `projects/{project}/domainCheck`. Required.
+  string name = 1;
+  repeated string dkim_selectors = 2;
+}
+
+message RunDomainCheckResponse {
+  DomainCheck domain_check = 1;
+}

@@ -1,0 +1,235 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "emailauthn/v1/email.proto";
+import "emailauthn/v1/session.proto";
+import "emailauthn/v1/user.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// Why a flow exists.
+enum FlowIntent {
+  FLOW_INTENT_UNSPECIFIED = 0;
+  // Sign in, creating the user when the address is new and sign-ups are on.
+  FLOW_INTENT_SIGN_IN = 1;
+  // Prove again who a signed-in user is; refreshes the session's `auth_time` and assurance.
+  FLOW_INTENT_REAUTHENTICATE = 2;
+  // Prove control of an address to add it to an existing user, or to verify one the user has. Never creates a user.
+  FLOW_INTENT_VERIFY_EMAIL = 3;
+  // Prove control of an address, then choose a new password. Never creates a user.
+  FLOW_INTENT_RESET_PASSWORD = 4;
+  // Link a social identity to a signed-in user.
+  FLOW_INTENT_LINK_IDENTITY = 5;
+  // Prove control of an address, which then replaces the user's primary address. A user has one open at a time.
+  FLOW_INTENT_CHANGE_EMAIL = 6;
+}
+
+// AIP-216.
+enum FlowState {
+  FLOW_STATE_UNSPECIFIED = 0;
+  FLOW_STATE_ACTIVE = 1;
+  FLOW_STATE_COMPLETED = 2;
+  // Too many failed submissions; start a new flow.
+  FLOW_STATE_FAILED = 3;
+  FLOW_STATE_EXPIRED = 4;
+  FLOW_STATE_CANCELLED = 5;
+}
+
+// What the flow waits for.
+enum FlowStep {
+  FLOW_STEP_UNSPECIFIED = 0;
+  // An address, a passkey, or a social provider.
+  FLOW_STEP_IDENTIFY = 1;
+  // Proof for the identified address: an emailed code or link, a password, or a passkey.
+  FLOW_STEP_FIRST_FACTOR = 2;
+  // A social identity waits for a code emailed to its address before it links or creates a user.
+  FLOW_STEP_CONFIRM_EMAIL = 3;
+  // A second factor: an authenticator code, a recovery code, or a passkey.
+  FLOW_STEP_SECOND_FACTOR = 4;
+  // Enroll a factor. Required when MFA is required and none is enrolled; otherwise an offer `skip` declines.
+  FLOW_STEP_ENROLL = 5;
+  // A new password: for a reset, at sign-up when the policy asks, or when the stored one must change.
+  FLOW_STEP_NEW_PASSWORD = 6;
+  FLOW_STEP_DONE = 7;
+}
+
+// One way to prove identity.
+enum AuthFactor {
+  AUTH_FACTOR_UNSPECIFIED = 0;
+  AUTH_FACTOR_EMAIL_CODE = 1;
+  AUTH_FACTOR_EMAIL_LINK = 2;
+  AUTH_FACTOR_PASSWORD = 3;
+  AUTH_FACTOR_PASSKEY = 4;
+  AUTH_FACTOR_SOCIAL = 5;
+  AUTH_FACTOR_TOTP = 6;
+  AUTH_FACTOR_RECOVERY_CODE = 7;
+}
+
+// Why the flow asks for a new password.
+enum PasswordChangeReason {
+  PASSWORD_CHANGE_REASON_UNSPECIFIED = 0;
+  PASSWORD_CHANGE_REASON_RESET = 1;
+  // The policy collects a password from a new user.
+  PASSWORD_CHANGE_REASON_SIGN_UP = 2;
+  // A secret-key caller or an admin required a change.
+  PASSWORD_CHANGE_REASON_REQUIRED = 3;
+  // The stored password appeared in a known breach.
+  PASSWORD_CHANGE_REASON_BREACHED = 4;
+}
+
+// One sign-in, step-up, address verification, password reset, or identity link in progress. 30 minutes.
+message Flow {
+  // `projects/{project}/flows/{flow}`. Output only.
+  string name = 1;
+  // SIGN_IN becomes RESET_PASSWORD after `forgot_password`. Output only.
+  FlowIntent intent = 2;
+  // Output only.
+  FlowState state = 3;
+  // Output only.
+  FlowStep step = 4;
+  // Output only.
+  google.protobuf.Timestamp create_time = 5;
+  // Output only.
+  google.protobuf.Timestamp expire_time = 6;
+  // The address entered at IDENTIFY or being verified, echoed. Never says whether it has a user. Output only.
+  string email = 7;
+  // What the client may submit now. Before a first factor this follows the project's policy alone, never the user. Output only.
+  repeated AuthFactor factors = 8;
+  // The current emailed code or link, once one was sent. Output only.
+  FlowEmailChallenge email_challenge = 9;
+  // `PublicKeyCredentialRequestOptionsJSON` for `navigator.credentials.get()`, with conditional
+  // mediation at IDENTIFY. Set when PASSKEY is in `factors`. Output only.
+  string passkey_request_options = 10;
+  // `PublicKeyCredentialCreationOptionsJSON`, after `begin_passkey_registration` at ENROLL. Output only.
+  string passkey_creation_options = 11;
+  // At ENROLL: whether enrolling is required and which factors may be enrolled. Output only.
+  FlowEnrollment enrollment = 12;
+  // The assurance the flow must reach: 2 means a second factor. Output only.
+  int32 required_aal = 13;
+  // RFC 8176 method references satisfied so far. Output only.
+  repeated string amr = 14;
+  // Failed submissions left before the flow fails. Output only.
+  int32 remaining_attempts = 15;
+  // At CONFIRM_EMAIL: the social provider whose identity waits. Output only.
+  string pending_social_provider = 16;
+  // At NEW_PASSWORD: why. Output only.
+  PasswordChangeReason password_change_reason = 17;
+  // At NEW_PASSWORD or ENROLL: true when `skip` is accepted. Output only.
+  bool skippable = 18;
+  // True when the project requires a CAPTCHA and this flow has not passed one. Output only.
+  bool captcha_required = 19;
+  // Another browser approved the emailed link. Ask the person here to continue as `email` before anything else: the
+  // flow's result comes only from a confirmed `collect`. Output only.
+  bool approved_elsewhere = 20;
+}
+
+message FlowEmailChallenge {
+  EmailPreset preset = 1;
+  int32 code_length = 2;
+  google.protobuf.Timestamp expire_time = 3;
+  // Wrong codes left for this email.
+  int32 remaining_attempts = 4;
+  // The earliest a `send_email` may resend.
+  google.protobuf.Timestamp resend_time = 5;
+}
+
+message FlowEnrollment {
+  bool required = 1;
+  repeated AuthFactor factors = 2;
+}
+
+// One submission to a flow. Each member's comment names the steps that accept it.
+message FlowInput {
+  // Required.
+  oneof input {
+    // IDENTIFY.
+    IdentifyInput identify = 1;
+    // FIRST_FACTOR, CONFIRM_EMAIL: send or resend the email.
+    SendEmailInput send_email = 2;
+    // FIRST_FACTOR, CONFIRM_EMAIL.
+    string email_code = 3;
+    // FIRST_FACTOR.
+    string password = 4;
+    // IDENTIFY (discoverable sign-in), FIRST_FACTOR, SECOND_FACTOR: `PublicKeyCredential.toJSON()`.
+    string passkey_assertion = 5;
+    // IDENTIFY and FIRST_FACTOR of SIGN_IN; FIRST_FACTOR of LINK_IDENTITY. The response carries `authorization_uri`.
+    StartSocialInput start_social = 6;
+    // Any step after `start_social`: the `flow_result` query parameter the return URI received.
+    string social_result = 7;
+    // SECOND_FACTOR.
+    string totp_code = 8;
+    // SECOND_FACTOR.
+    string recovery_code = 9;
+    // NEW_PASSWORD.
+    string new_password = 10;
+    // ENROLL. The response carries `totp_enrollment`.
+    google.protobuf.Empty begin_totp_enrollment = 11;
+    // ENROLL: a code from the authenticator app.
+    string confirm_totp_enrollment = 12;
+    // ENROLL. The flow then carries `passkey_creation_options`.
+    google.protobuf.Empty begin_passkey_registration = 13;
+    // ENROLL.
+    PasskeyRegistrationInput passkey_registration = 14;
+    // NEW_PASSWORD or ENROLL when `skippable`.
+    google.protobuf.Empty skip = 15;
+    // IDENTIFY or FIRST_FACTOR before any proof: back to IDENTIFY with another address.
+    google.protobuf.Empty restart = 16;
+    // Any step before DONE.
+    google.protobuf.Empty cancel = 17;
+    // FIRST_FACTOR of SIGN_IN when PASSWORD is a factor: the flow becomes RESET_PASSWORD in place,
+    // keeping its token, and emails the identified address (nothing for an unknown one).
+    google.protobuf.Empty forgot_password = 18;
+  }
+}
+
+// Takes a DONE flow's result in the browser that started it, when the flow is `approved_elsewhere`.
+// Returned once; a second collect is FAILED_PRECONDITION FLOW_COMPLETED.
+message CollectInput {
+  // The person confirmed in this browser that the flow's `email` is theirs. Without it, FAILED_PRECONDITION
+  // CONFIRMATION_REQUIRED. Required.
+  bool confirmed = 1;
+}
+
+message IdentifyInput {
+  // Required.
+  string email = 1;
+}
+
+message SendEmailInput {
+  EmailPreset preset = 1;
+  EmailDelivery delivery = 2;
+  // Where the magic link points: a registered redirect URI, defaulting to the project's first. The
+  // link is this URI with a `token` query parameter. Ignored by the hosted page and dashboard.
+  string redirect_uri = 3;
+  // BCP 47. Defaults to the flow's locale.
+  string locale = 4;
+}
+
+message StartSocialInput {
+  // The provider's ID, such as `google`. Required.
+  string provider = 1;
+  // Where the instance returns the browser, with `flow_result` added: a registered redirect URI.
+  // Required for the product API; ignored by the hosted page.
+  string return_uri = 2;
+}
+
+message PasskeyRegistrationInput {
+  // `PublicKeyCredential.toJSON()` from `navigator.credentials.create()`. Required.
+  string credential = 1;
+  // Defaults to the authenticator's provider name, such as "iCloud Keychain".
+  string display_name = 2;
+}
+
+// A completed sign-in: the user, the session, and its tokens.
+message SignInResult {
+  User user = 1;
+  // True when this flow created the user.
+  bool user_created = 2;
+  Session session = 3;
+  // A signed JWT, RFC 9068.
+  string access_token = 4;
+  google.protobuf.Timestamp access_token_expire_time = 5;
+  // Opaque and single use. Empty after REAUTHENTICATE, which keeps the session's refresh token.
+  string refresh_token = 6;
+}

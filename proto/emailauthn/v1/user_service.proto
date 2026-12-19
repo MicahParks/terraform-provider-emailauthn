@@ -1,0 +1,147 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "emailauthn/v1/error_reason.proto";
+import "emailauthn/v1/password.proto";
+import "emailauthn/v1/user.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/struct.proto";
+
+// Manages users.
+service UserService {
+  // Secret key, or a user's access token for its own (without `metadata`). AIP-131.
+  rpc GetUser(GetUserRequest) returns (GetUserResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Finds one user by any of their addresses or by external ID. Secret key only; POST only, the request carries an address. AIP-136.
+  rpc LookupUser(LookupUserRequest) returns (LookupUserResponse);
+  // Newest first. Secret key only; POST only, the filter may carry an address. AIP-132.
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  // Creates a user without a flow. Secret key only. AIP-133.
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  // Secret key; a user's access token may change only its own `display_name`. AIP-134.
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  // Deletes the user and every credential and session. Secret key only. AIP-135.
+  rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
+  // Creates up to 500 users, with password hashes from another system. Each succeeds or fails alone. Secret key only. AIP-136.
+  rpc ImportUsers(ImportUsersRequest) returns (ImportUsersResponse);
+}
+
+message GetUserRequest {
+  // `projects/{project}/users/{user}`. Required.
+  string name = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message LookupUserRequest {
+  // Required.
+  oneof key {
+    string email = 1;
+    string external_id = 2;
+  }
+}
+
+message LookupUserResponse {
+  User user = 1;
+}
+
+message ListUsersRequest {
+  // At most 200. Defaults to 50.
+  int32 page_size = 1;
+  string page_token = 2;
+  // Case-insensitive substring of any address.
+  string email_contains = 3;
+  // `projects/{project}/groups/{group}`: only its group members.
+  string group = 4;
+}
+
+message ListUsersResponse {
+  repeated User users = 1;
+  string next_page_token = 2;
+}
+
+message CreateUserRequest {
+  // Required. `name`, `email`, and output-only fields are ignored.
+  User user = 1;
+  // The primary address. Required.
+  string email = 2;
+  // Marks it verified now. Use when the caller already verified it.
+  bool email_verified = 3;
+  // Emails the user an invitation linking to `invitation_uri`.
+  bool send_invitation = 4;
+  // Must share an origin with a redirect URI or allowed origin of the project.
+  string invitation_uri = 5;
+  // `projects/{project}/groups/{group}`, beside the auto-join groups.
+  repeated string groups = 6;
+  // AIP-155.
+  string request_id = 7;
+}
+
+message CreateUserResponse {
+  User user = 1;
+}
+
+message UpdateUserRequest {
+  // Required. `name` selects the user.
+  User user = 1;
+  // Paths among `display_name`, `external_id`, `metadata`, `custom_claims`, `blocked`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateUserResponse {
+  User user = 1;
+}
+
+message DeleteUserRequest {
+  // `projects/{project}/users/{user}`. Required.
+  string name = 1;
+  // Also redact the user from the security log: their addresses and labels become `[redacted]`, and `detail`, IP addresses, and user agents are cleared on their events (a staff member's own IP address and user agent are kept).
+  bool redact_events = 2;
+}
+
+message DeleteUserResponse {}
+
+message ImportUsersRequest {
+  // 1 to 500. Required.
+  repeated ImportedUser users = 1;
+}
+
+message ImportedUser {
+  // At least one, exactly one primary. Required.
+  repeated ImportedEmail emails = 1;
+  string external_id = 2;
+  string display_name = 3;
+  google.protobuf.Struct metadata = 4;
+  google.protobuf.Struct custom_claims = 5;
+  PasswordHash password_hash = 6;
+  bool password_change_required = 7;
+  // `projects/{project}/groups/{group}`.
+  repeated string groups = 8;
+  bool blocked = 9;
+}
+
+message ImportedEmail {
+  // Required.
+  string address = 1;
+  bool verified = 2;
+  bool primary = 3;
+}
+
+message ImportUsersResponse {
+  // One per request entry, in order.
+  repeated ImportUserResult results = 1;
+}
+
+message ImportUserResult {
+  // Set on success.
+  User user = 1;
+  // True when a user already held one of the addresses or the external ID; nothing changed.
+  bool skipped = 2;
+  // Set on failure, as an error's reason would be.
+  ErrorReason reason = 3;
+  string message = 4;
+}

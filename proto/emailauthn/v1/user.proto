@@ -1,0 +1,53 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "emailauthn/v1/user_email.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// A person in a project, reached by any of their verified addresses.
+message User {
+  // `projects/{project}/users/{user}`. Output only.
+  string name = 1;
+  // The primary address, the `email` claim. Output only; change it with UserEmailService.
+  string email = 2;
+  // When the primary address was last proven. Output only.
+  google.protobuf.Timestamp email_verify_time = 3;
+  // The caller's own identifier. Unique within the project when set.
+  string external_id = 4;
+  // Free-form data returned to secret-key callers only. At most 8 KiB as JSON.
+  google.protobuf.Struct metadata = 5;
+  // Claims in every access token under `claims`, and top level in ID tokens. At most 2 KiB; reserved keys refused.
+  google.protobuf.Struct custom_claims = 6;
+  // A blocked user cannot complete a flow or refresh a session.
+  bool blocked = 7;
+  // Output only.
+  google.protobuf.Timestamp create_time = 8;
+  // Output only.
+  google.protobuf.Timestamp update_time = 9;
+  // Output only.
+  google.protobuf.Timestamp last_sign_in_time = 10;
+  // The `name` claim of the `profile` scope. At most 200 characters. Never asked for by the hosted page.
+  string display_name = 11;
+  // Every address, the primary first. Output only.
+  repeated UserEmail emails = 12;
+  // `projects/{project}/groups/{group}`. Output only; change with GroupService.
+  repeated string groups = 13;
+  // Output only.
+  UserCredentials credentials = 14;
+}
+
+// What a user can sign in with. Never a secret.
+message UserCredentials {
+  bool password_set = 1;
+  // The password must change at the next sign-in.
+  bool password_change_required = 2;
+  bool totp_enrolled = 3;
+  int32 passkey_count = 4;
+  int32 recovery_codes_remaining = 5;
+  // IDs of the linked social providers, such as `google`.
+  repeated string social_providers = 6;
+  // True when the user holds a second factor the sign-in policy counts now: TOTP or a passkey, with MFA on.
+  bool mfa_enrolled = 7;
+}

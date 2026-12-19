@@ -1,0 +1,42 @@
+---
+page_title: "Getting started"
+description: |-
+  Provision an EmailAuthn project from nothing with the bootstrap token.
+---
+
+# Getting started
+
+This configuration provisions a working project on a fresh instance: the project, its sign-in policy, an email provider, a secret key for your backend, an OpenID Connect client for your web app, and a webhook for your app's events.
+
+1. Generate a bootstrap token, and give its SHA-256 to the instance as `EMAILAUTHN_BOOTSTRAP_TOKEN_SHA256`:
+
+   ```shell
+   emailauthn token generate
+   ```
+
+2. Point the provider at the instance's API and give it the token:
+
+   ```shell
+   export EMAILAUTHN_ENDPOINT=https://auth.example.com/api
+   export EMAILAUTHN_TOKEN=ea_bt_...
+   ```
+
+3. Save the configuration below as `main.tf`, then apply it:
+
+   ```shell
+   terraform init
+   terraform apply -var app_url=https://app.example.com -var resend_api_key=re_...
+   ```
+
+4. Read the secrets your app needs from the outputs:
+
+   ```shell
+   terraform output -raw secret_key
+   terraform output -raw oidc_client_secret
+   ```
+
+Once someone has signed in to the dashboard as an instance admin, unset `EMAILAUTHN_BOOTSTRAP_TOKEN_SHA256` and go on with a personal access token.
+
+Secrets returned once by the API, the secret key, the client secret, and the webhook's signing secret, are kept in state, so store state where only the people who may read those secrets can.
+
+{{ tffile "examples/starter/main.tf" }}

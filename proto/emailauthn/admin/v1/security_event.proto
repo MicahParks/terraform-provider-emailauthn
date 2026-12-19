@@ -1,0 +1,31 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/v1/event.proto";
+import "google/protobuf/timestamp.proto";
+
+// Every field narrows; unset fields match everything.
+message SecurityEventFilter {
+  repeated emailauthn.v1.EventType types = 1;
+  emailauthn.v1.EventOutcome outcome = 2;
+  emailauthn.v1.EventActorKind actor_kind = 3;
+  // An actor's UUID.
+  string actor_id = 4;
+  // `projects/{project}/users/{user}`.
+  string end_user = 5;
+  // Exact address.
+  string email = 6;
+  string ip_address = 7;
+  string request_id = 8;
+  google.protobuf.Timestamp start_time = 9;
+  google.protobuf.Timestamp end_time = 10;
+  repeated emailauthn.v1.EventSource sources = 11;
+}
+
+// An event type and its dotted name.
+message EventTypeName {
+  emailauthn.v1.EventType type = 1;
+  // What webhook subscriptions, the `EmailAuthn-Event` header, and exports use: `user.created`.
+  string dotted_name = 2;
+}

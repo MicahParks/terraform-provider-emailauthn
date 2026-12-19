@@ -1,0 +1,96 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum LogoVariant {
+  LOGO_VARIANT_UNSPECIFIED = 0;
+  LOGO_VARIANT_LIGHT = 1;
+  LOGO_VARIANT_DARK = 2;
+  // A square mark for the hosted page's favicon and the components' compact view. 32 to 512 px, PNG.
+  LOGO_VARIANT_ICON = 3;
+}
+
+// Why an email is sent. Selects its copy.
+enum EmailPurpose {
+  EMAIL_PURPOSE_UNSPECIFIED = 0;
+  EMAIL_PURPOSE_SIGN_IN = 1;
+  EMAIL_PURPOSE_SIGN_UP = 2;
+  EMAIL_PURPOSE_VERIFY_EMAIL = 3;
+  EMAIL_PURPOSE_RESET_PASSWORD = 4;
+  EMAIL_PURPOSE_REAUTHENTICATE = 5;
+  // A social identity's address confirms before it links. Code only.
+  EMAIL_PURPOSE_CONFIRM_LINK = 6;
+  EMAIL_PURPOSE_INVITATION = 7;
+  // Password changed, address added or made primary, factor added or removed, new device.
+  EMAIL_PURPOSE_SECURITY_NOTICE = 8;
+}
+
+// How a project's emails and hosted page look. Nothing of EmailAuthn's is shown to end users.
+message Branding {
+  // `projects/{project}/branding`. Output only.
+  string name = 1;
+  // Replaces `{product}` in copy; the TOTP issuer and passkey RP name. Defaults to the display name.
+  string product_name = 2;
+  // `#rrggbb`.
+  string brand_color = 3;
+  string logo_link_uri = 4;
+  // Output only.
+  string logo_uri = 5;
+  // Output only.
+  string logo_dark_uri = 6;
+  // Output only.
+  string icon_uri = 7;
+  // A line beneath emails and the hosted card.
+  string footer_text = 8;
+  // Linked beneath the hosted card and in the components.
+  string terms_uri = 9;
+  string privacy_uri = 10;
+  string support_uri = 11;
+  // Output only.
+  google.protobuf.Timestamp update_time = 12;
+  // The stored light logo's SHA-256 in lowercase hex, computed when it was uploaded; empty without
+  // one, when `logo_uri` shows the dark logo or nothing. Output only.
+  string logo_sha256 = 13;
+  // The stored dark logo's. Output only.
+  string logo_dark_sha256 = 14;
+  // The stored icon's. Output only.
+  string icon_sha256 = 15;
+  // AIP-154.
+  string etag = 16;
+}
+
+// One purpose's text in one locale. Placeholders: `{product}`, `{minutes}`, and in `subject`, `{code}`.
+message TemplateCopy {
+  // `projects/{project}/templateCopies/{locale}.{purpose}`, the purpose lowercase such as
+  // `en.sign_in`. Output only.
+  string name = 1;
+  string locale = 2;
+  EmailPurpose purpose = 3;
+  string subject = 4;
+  string preheader = 5;
+  string heading = 6;
+  string body = 7;
+  string code_caption = 8;
+  string button_label = 9;
+  string link_caption = 10;
+  string expiry_note = 11;
+  string safety_note = 12;
+  // True when any string differs from the built-in default. Output only.
+  bool customized = 13;
+  // Replaces `body` in a link-only email.
+  string link_body = 14;
+  // Introduces the bare link beneath the button in a link-only email.
+  string link_fallback = 15;
+}
+
+// The limits an uploaded logo must meet and the size it is shown at, for the upload form.
+message LogoRequirements {
+  int32 display_max_width = 1;
+  int32 display_max_height = 2;
+  int32 recommended_width = 3;
+  int32 recommended_height = 4;
+  int64 max_bytes = 5;
+  repeated string content_types = 6;
+}

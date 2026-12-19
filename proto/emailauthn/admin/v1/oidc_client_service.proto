@@ -1,0 +1,134 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/oidc_client.proto";
+import "google/protobuf/field_mask.proto";
+
+// Applications that sign users in through the project's OpenID Connect endpoints.
+service OidcClientService {
+  // A confidential client's first secret is returned in the response. AIP-133.
+  rpc CreateOidcClient(CreateOidcClientRequest) returns (CreateOidcClientResponse);
+  // AIP-131.
+  rpc GetOidcClient(GetOidcClientRequest) returns (GetOidcClientResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-132.
+  rpc ListOidcClients(ListOidcClientsRequest) returns (ListOidcClientsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134.
+  rpc UpdateOidcClient(UpdateOidcClientRequest) returns (UpdateOidcClientResponse);
+  // AIP-135.
+  rpc DeleteOidcClient(DeleteOidcClientRequest) returns (DeleteOidcClientResponse);
+  // Adds a secret beside the current one, so a client can move to it without downtime. At most two.
+  // AIP-133.
+  rpc CreateOidcClientSecret(CreateOidcClientSecretRequest) returns (CreateOidcClientSecretResponse);
+  // Refused for a confidential client's last secret. AIP-135.
+  rpc DeleteOidcClientSecret(DeleteOidcClientSecretRequest) returns (DeleteOidcClientSecretResponse);
+  // Stores a PNG or JPEG shown on the hosted page. AIP-136.
+  rpc UploadOidcClientLogo(UploadOidcClientLogoRequest) returns (UploadOidcClientLogoResponse);
+  // AIP-136.
+  rpc DeleteOidcClientLogo(DeleteOidcClientLogoRequest) returns (DeleteOidcClientLogoResponse);
+}
+
+message CreateOidcClientRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  OidcClient oidc_client = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateOidcClientResponse {
+  OidcClient oidc_client = 1;
+  // A confidential client's first secret, its `secret` returned only here.
+  OidcClientSecret secret = 2;
+}
+
+message GetOidcClientRequest {
+  // `projects/{project}/oidcClients/{oidc_client}`. Required.
+  string name = 1;
+}
+
+message GetOidcClientResponse {
+  OidcClient oidc_client = 1;
+}
+
+message ListOidcClientsRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+}
+
+message ListOidcClientsResponse {
+  repeated OidcClient oidc_clients = 1;
+  // The project's discovery document URL.
+  string discovery_uri = 2;
+}
+
+message UpdateOidcClientRequest {
+  // Required. `name` selects the client; `etag`, when set, must match the current one.
+  OidcClient oidc_client = 1;
+  // Paths among `display_name`, `redirect_uris`, `post_logout_redirect_uris`, `allowed_groups`,
+  // `always_reauthenticate`, `introspection_allowed`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateOidcClientResponse {
+  OidcClient oidc_client = 1;
+}
+
+message DeleteOidcClientRequest {
+  // `projects/{project}/oidcClients/{oidc_client}`. Required.
+  string name = 1;
+  // When set, must match the client's current etag.
+  string etag = 2;
+}
+
+message DeleteOidcClientResponse {}
+
+message CreateOidcClientSecretRequest {
+  // `projects/{project}/oidcClients/{oidc_client}`. Required.
+  string parent = 1;
+  // AIP-155.
+  string request_id = 2;
+}
+
+message CreateOidcClientSecretResponse {
+  // Its `secret` is returned only here.
+  OidcClientSecret secret = 1;
+}
+
+message DeleteOidcClientSecretRequest {
+  // `projects/{project}/oidcClients/{oidc_client}/secrets/{secret}`. Required.
+  string name = 1;
+}
+
+message DeleteOidcClientSecretResponse {}
+
+message UploadOidcClientLogoRequest {
+  // `projects/{project}/oidcClients/{oidc_client}`. Required.
+  string name = 1;
+  // Required.
+  bytes content = 2;
+  // When set, must name what the content is: `image/png` or `image/jpeg`.
+  string content_type = 3;
+  // When set, must match the client's current etag.
+  string etag = 4;
+}
+
+message UploadOidcClientLogoResponse {
+  OidcClient oidc_client = 1;
+}
+
+message DeleteOidcClientLogoRequest {
+  // `projects/{project}/oidcClients/{oidc_client}`. Required.
+  string name = 1;
+  // When set, must match the client's current etag.
+  string etag = 2;
+}
+
+message DeleteOidcClientLogoResponse {
+  OidcClient oidc_client = 1;
+}

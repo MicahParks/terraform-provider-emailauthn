@@ -1,0 +1,34 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/signing_key.proto";
+
+service SigningKeyService {
+  // AIP-132.
+  rpc ListSigningKeys(ListSigningKeysRequest) returns (ListSigningKeysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Publishes a new key that signs from five minutes later, replacing one still waiting; the old key retires once every token it signed has expired. AIP-136.
+  rpc RotateSigningKey(RotateSigningKeyRequest) returns (RotateSigningKeyResponse);
+}
+
+message ListSigningKeysRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+}
+
+message ListSigningKeysResponse {
+  repeated SigningKey signing_keys = 1;
+}
+
+message RotateSigningKeyRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Defaults to the active key's algorithm.
+  SigningKeyAlgorithm algorithm = 2;
+}
+
+message RotateSigningKeyResponse {
+  SigningKey signing_key = 1;
+}

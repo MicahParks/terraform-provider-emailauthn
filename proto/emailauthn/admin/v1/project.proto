@@ -1,0 +1,45 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/member.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+// The tenant: its own users, sessions, keys, email provider, branding, policy, and events.
+message Project {
+  // `projects/{project}`. Output only.
+  string name = 1;
+  // Required.
+  string display_name = 2;
+  // Output only.
+  google.protobuf.Timestamp create_time = 3;
+  // Output only.
+  google.protobuf.Timestamp update_time = 4;
+  // Exact URIs a magic link, a social return, or an invitation may point at. The first is the default.
+  repeated string redirect_uris = 5;
+  // `https://host[:port]` origins whose browsers may call with a publishable key or an access token.
+  repeated string allowed_origins = 6;
+  // 1 to 60 minutes; defaults to 10.
+  google.protobuf.Duration challenge_lifetime = 7;
+  // 6 to 10; defaults to 6.
+  int32 code_length = 8;
+  // Wrong codes per email, 3 to 10; defaults to 5.
+  int32 max_attempts = 9;
+  // 1 minute to 24 hours; defaults to 10 minutes.
+  google.protobuf.Duration access_token_lifetime = 10;
+  // Defaults to 30 days.
+  google.protobuf.Duration session_lifetime = 11;
+  // Zero disables.
+  google.protobuf.Duration session_idle_lifetime = 12;
+  // `{api}/projects/{project}`; tokens' `aud` is the project's ID. Output only.
+  string issuer = 13;
+  // Output only.
+  string jwks_uri = 14;
+  // The caller's role. Output only.
+  MemberRole role = 15;
+  // No email provider: email is captured in the email log instead of sent. Output only.
+  bool captures_email = 16;
+  // AIP-154.
+  string etag = 17;
+}

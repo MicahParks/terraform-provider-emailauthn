@@ -1,0 +1,125 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/branding.proto";
+import "google/protobuf/field_mask.proto";
+
+// How a project's emails and hosted page look, and its email copy.
+service BrandingService {
+  // AIP-131, AIP-156.
+  rpc GetBranding(GetBrandingRequest) returns (GetBrandingResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134, AIP-156.
+  rpc UpdateBranding(UpdateBrandingRequest) returns (UpdateBrandingResponse);
+  // Restores what a new project starts with: its display name as the product name, the default
+  // color, no links or footer, and no logos. Template copies keep their own reset. AIP-136.
+  rpc ResetBranding(ResetBrandingRequest) returns (ResetBrandingResponse);
+  // Stores a PNG or JPEG within `LogoRequirements`. AIP-136.
+  rpc UploadLogo(UploadLogoRequest) returns (UploadLogoResponse);
+  // AIP-136.
+  rpc DeleteLogo(DeleteLogoRequest) returns (DeleteLogoResponse);
+  // Every purpose in one locale, defaults where nothing is customized. AIP-132.
+  rpc ListTemplateCopies(ListTemplateCopiesRequest) returns (ListTemplateCopiesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // A string left empty or equal to the default is not stored and follows the default. AIP-134.
+  rpc UpdateTemplateCopy(UpdateTemplateCopyRequest) returns (UpdateTemplateCopyResponse);
+  // Restores the defaults. AIP-135.
+  rpc DeleteTemplateCopy(DeleteTemplateCopyRequest) returns (DeleteTemplateCopyResponse);
+}
+
+message GetBrandingRequest {
+  // `projects/{project}/branding`. Required.
+  string name = 1;
+}
+
+message GetBrandingResponse {
+  Branding branding = 1;
+  LogoRequirements logo_requirements = 2;
+}
+
+message UpdateBrandingRequest {
+  // Required. `name` selects the project's branding; `etag`, when set, must match the current one.
+  Branding branding = 1;
+  // Paths among `product_name`, `brand_color`, `logo_link_uri`, `footer_text`, `terms_uri`,
+  // `privacy_uri`, `support_uri`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateBrandingResponse {
+  Branding branding = 1;
+}
+
+message ResetBrandingRequest {
+  // `projects/{project}/branding`. Required.
+  string name = 1;
+  // When set, must match the branding's current etag.
+  string etag = 2;
+}
+
+message ResetBrandingResponse {
+  Branding branding = 1;
+}
+
+message UploadLogoRequest {
+  // `projects/{project}/branding`. Required.
+  string name = 1;
+  // Required.
+  LogoVariant variant = 2;
+  // Required.
+  bytes content = 3;
+  // When set, must name what the content is: `image/png` or `image/jpeg`.
+  string content_type = 4;
+  // When set, must match the branding's current etag.
+  string etag = 5;
+}
+
+message UploadLogoResponse {
+  Branding branding = 1;
+}
+
+message DeleteLogoRequest {
+  // `projects/{project}/branding`. Required.
+  string name = 1;
+  // Required.
+  LogoVariant variant = 2;
+  // When set, must match the branding's current etag.
+  string etag = 3;
+}
+
+message DeleteLogoResponse {
+  Branding branding = 1;
+}
+
+message ListTemplateCopiesRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Defaults to `en`.
+  string locale = 2;
+}
+
+message ListTemplateCopiesResponse {
+  repeated TemplateCopy template_copies = 1;
+  // Every locale with built-in copy.
+  repeated string locales = 2;
+  // The built-in copy for the same purposes, in the same order.
+  repeated TemplateCopy default_copies = 3;
+}
+
+message UpdateTemplateCopyRequest {
+  // Required. `name` selects the locale and purpose.
+  TemplateCopy template_copy = 1;
+}
+
+message UpdateTemplateCopyResponse {
+  TemplateCopy template_copy = 1;
+}
+
+message DeleteTemplateCopyRequest {
+  // `projects/{project}/templateCopies/{template_copy}`. Required.
+  string name = 1;
+}
+
+message DeleteTemplateCopyResponse {}

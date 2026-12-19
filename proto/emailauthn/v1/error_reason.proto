@@ -1,0 +1,123 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+// The `reason` of the `google.rpc.ErrorInfo` detail, with domain `emailauthn.com`, on every
+// error EmailAuthn returns on purpose. A request it cannot parse and an internal failure carry
+// none. Each value's name without the `ERROR_REASON_` prefix is the string sent. AIP-193.
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+  ERROR_REASON_API_KEY_INVALID = 1;
+  // The method needs a secret key.
+  ERROR_REASON_SECRET_KEY_REQUIRED = 2;
+  ERROR_REASON_ORIGIN_NOT_ALLOWED = 3;
+  ERROR_REASON_REDIRECT_URI_NOT_ALLOWED = 4;
+  ERROR_REASON_CAPTCHA_REQUIRED = 5;
+  ERROR_REASON_CAPTCHA_FAILED = 6;
+  ERROR_REASON_RATE_LIMITED = 7;
+  // The address's domain is blocked, not on the allowlist, or disposable.
+  ERROR_REASON_EMAIL_NOT_ALLOWED = 8;
+  // The address bounced or complained before and is on the suppression list.
+  ERROR_REASON_EMAIL_SUPPRESSED = 9;
+  ERROR_REASON_EMAIL_INVALID = 10;
+  ERROR_REASON_SIGN_UPS_DISABLED = 11;
+  ERROR_REASON_USER_BLOCKED = 12;
+  ERROR_REASON_CHALLENGE_EXPIRED = 13;
+  ERROR_REASON_CHALLENGE_ALREADY_VERIFIED = 14;
+  ERROR_REASON_CHALLENGE_FAILED = 15;
+  ERROR_REASON_CODE_INCORRECT = 16;
+  ERROR_REASON_LINK_TOKEN_INVALID = 17;
+  ERROR_REASON_REFRESH_TOKEN_INVALID = 18;
+  ERROR_REASON_REFRESH_TOKEN_REUSED = 19;
+  ERROR_REASON_SESSION_REVOKED = 20;
+  ERROR_REASON_SESSION_EXPIRED = 21;
+  ERROR_REASON_ACCESS_TOKEN_INVALID = 22;
+  ERROR_REASON_EMAIL_PROVIDER_NOT_CONFIGURED = 23;
+  ERROR_REASON_EMAIL_SEND_FAILED = 24;
+  ERROR_REASON_NOT_FOUND = 25;
+  ERROR_REASON_ALREADY_EXISTS = 26;
+  ERROR_REASON_INVALID_ARGUMENT = 27;
+  ERROR_REASON_PERMISSION_DENIED = 28;
+  ERROR_REASON_UNAUTHENTICATED = 29;
+  // Flows.
+  ERROR_REASON_FLOW_TOKEN_INVALID = 30;
+  ERROR_REASON_FLOW_EXPIRED = 31;
+  ERROR_REASON_FLOW_COMPLETED = 32;
+  // Too many failed submissions; start a new flow.
+  ERROR_REASON_FLOW_FAILED = 33;
+  // The input is not accepted at the flow's step; metadata `step` names it.
+  ERROR_REASON_FLOW_STEP_INVALID = 34;
+  // The project's policy does not enable this method; metadata `factor`.
+  ERROR_REASON_FACTOR_NOT_ENABLED = 35;
+  // Passwords.
+  ERROR_REASON_PASSWORD_INCORRECT = 36;
+  // Metadata `rule`: min_length, max_length, character, common, repetitive, context.
+  ERROR_REASON_PASSWORD_TOO_WEAK = 37;
+  ERROR_REASON_PASSWORD_BREACHED = 38;
+  ERROR_REASON_PASSWORD_NOT_SET = 39;
+  ERROR_REASON_PASSWORD_HASH_UNSUPPORTED = 40;
+  // A failed-attempt throttle holds this factor; RetryInfo gives the wait, absent at the hard limit.
+  ERROR_REASON_TOO_MANY_ATTEMPTS = 41;
+  // Second factors.
+  ERROR_REASON_TOTP_INCORRECT = 42;
+  ERROR_REASON_TOTP_NOT_ENROLLED = 43;
+  ERROR_REASON_TOTP_ENROLLMENT_EXPIRED = 44;
+  ERROR_REASON_RECOVERY_CODE_INCORRECT = 45;
+  // Passkeys.
+  ERROR_REASON_PASSKEY_INVALID = 46;
+  ERROR_REASON_PASSKEY_REGISTRATION_INVALID = 47;
+  ERROR_REASON_PASSKEY_ALREADY_REGISTERED = 48;
+  ERROR_REASON_PASSKEY_ORIGIN_NOT_ALLOWED = 49;
+  // The RP ID is not a registrable suffix of the instance host or of an allowed origin.
+  ERROR_REASON_PASSKEY_RP_ID_INVALID = 50;
+  // Changing the RP ID would orphan registered passkeys; metadata `passkeys`.
+  ERROR_REASON_PASSKEY_RP_ID_IN_USE = 51;
+  // Social.
+  // The provider refused or failed; metadata `provider`, `provider_error`.
+  ERROR_REASON_SOCIAL_PROVIDER_ERROR = 52;
+  ERROR_REASON_SOCIAL_STATE_INVALID = 53;
+  ERROR_REASON_SOCIAL_RESULT_INVALID = 54;
+  ERROR_REASON_SOCIAL_EMAIL_MISSING = 55;
+  ERROR_REASON_SOCIAL_IDENTITY_IN_USE = 56;
+  // Discovery or keys could not be fetched from the issuer, or it is a private address.
+  ERROR_REASON_SOCIAL_ISSUER_INVALID = 57;
+  // Addresses.
+  ERROR_REASON_EMAIL_ALREADY_IN_USE = 58;
+  ERROR_REASON_PRIMARY_EMAIL_REQUIRED = 60;
+  // A user has, or would have, more than one address; metadata `users` counts them when the policy is refused.
+  ERROR_REASON_ONE_EMAIL_PER_USER = 59;
+  // Removing it would leave the user no way to sign in.
+  ERROR_REASON_LAST_SIGN_IN_METHOD = 61;
+  // Metadata `required_aal`, `max_age_seconds`: run a REAUTHENTICATE flow, then retry.
+  ERROR_REASON_REAUTHENTICATION_REQUIRED = 62;
+  // A fixed cap on rows or token size; metadata `limit`, `max`.
+  ERROR_REASON_LIMIT_REACHED = 63;
+  ERROR_REASON_CUSTOM_CLAIM_RESERVED = 64;
+  ERROR_REASON_GROUP_IN_USE = 65;
+  // Management API tokens.
+  ERROR_REASON_TOKEN_INVALID = 66;
+  ERROR_REASON_TOKEN_READ_ONLY = 67;
+  ERROR_REASON_INVITATION_URI_NOT_ALLOWED = 68;
+  // OpenID Connect: also sent as `error_reason` beside the standard `error`.
+  ERROR_REASON_OIDC_CLIENT_UNKNOWN = 69;
+  ERROR_REASON_OIDC_REDIRECT_URI_MISMATCH = 70;
+  ERROR_REASON_OIDC_RESPONSE_TYPE_UNSUPPORTED = 71;
+  ERROR_REASON_OIDC_RESPONSE_MODE_UNSUPPORTED = 72;
+  ERROR_REASON_OIDC_SCOPE_INVALID = 73;
+  ERROR_REASON_OIDC_PKCE_REQUIRED = 74;
+  ERROR_REASON_OIDC_PKCE_VERIFIER_MISMATCH = 75;
+  ERROR_REASON_OIDC_CODE_INVALID = 76;
+  ERROR_REASON_OIDC_CLIENT_AUTH_FAILED = 77;
+  ERROR_REASON_OIDC_GRANT_CLIENT_MISMATCH = 78;
+  ERROR_REASON_OIDC_LOGIN_REQUIRED = 79;
+  ERROR_REASON_OIDC_ACCESS_DENIED = 80;
+  ERROR_REASON_OIDC_POST_LOGOUT_URI_MISMATCH = 81;
+  ERROR_REASON_OIDC_ID_TOKEN_HINT_INVALID = 82;
+  ERROR_REASON_OIDC_INTROSPECTION_NOT_ALLOWED = 83;
+  // A project keeps at least one owner; an instance at least one admin.
+  ERROR_REASON_LAST_OWNER = 84;
+  // The resource changed since the `etag` the request carries was read.
+  ERROR_REASON_ETAG_MISMATCH = 85;
+  // The person must confirm the account before the request continues.
+  ERROR_REASON_CONFIRMATION_REQUIRED = 86;
+}

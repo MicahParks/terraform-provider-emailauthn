@@ -1,0 +1,76 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/email_message.proto";
+
+// A project's email log and suppression list.
+service EmailMessageService {
+  // Newest first, without bodies. POST only: the filter may carry an address. AIP-132.
+  rpc ListEmailMessages(ListEmailMessagesRequest) returns (ListEmailMessagesResponse);
+  // A captured email's body, to a developer or above. Writes `email_message.viewed`. AIP-131.
+  rpc GetEmailMessage(GetEmailMessageRequest) returns (GetEmailMessageResponse);
+  // POST only: the filter may carry an address. AIP-132.
+  rpc ListSuppressions(ListSuppressionsRequest) returns (ListSuppressionsResponse);
+  // AIP-133.
+  rpc CreateSuppression(CreateSuppressionRequest) returns (CreateSuppressionResponse);
+  // AIP-135.
+  rpc DeleteSuppression(DeleteSuppressionRequest) returns (DeleteSuppressionResponse);
+}
+
+message ListEmailMessagesRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  string to_contains = 4;
+  // Empty is every status.
+  repeated EmailStatus statuses = 5;
+}
+
+message ListEmailMessagesResponse {
+  repeated EmailMessage email_messages = 1;
+  string next_page_token = 2;
+}
+
+message GetEmailMessageRequest {
+  // `projects/{project}/emailMessages/{email_message}`. Required.
+  string name = 1;
+}
+
+message GetEmailMessageResponse {
+  EmailMessage email_message = 1;
+}
+
+message ListSuppressionsRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  int32 page_size = 2;
+  string page_token = 3;
+  string email_contains = 4;
+}
+
+message ListSuppressionsResponse {
+  repeated Suppression suppressions = 1;
+  string next_page_token = 2;
+}
+
+message CreateSuppressionRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  Suppression suppression = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateSuppressionResponse {
+  Suppression suppression = 1;
+}
+
+message DeleteSuppressionRequest {
+  // `projects/{project}/suppressions/{suppression}`. Required.
+  string name = 1;
+}
+
+message DeleteSuppressionResponse {}

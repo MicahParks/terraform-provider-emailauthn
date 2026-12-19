@@ -1,0 +1,130 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/member.proto";
+import "google/protobuf/field_mask.proto";
+
+// A project's members and the invitations that add them.
+service MemberService {
+  // Adds an account that already exists, found by its address; an address with no account is
+  // NOT_FOUND with `missing: account`, for CreateInvitation. Only an owner adds an owner. AIP-133.
+  rpc CreateMember(CreateMemberRequest) returns (CreateMemberResponse);
+  // AIP-131.
+  rpc GetMember(GetMemberRequest) returns (GetMemberResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-132.
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Changes a role. Only an owner grants or removes the owner role; the last owner keeps it. AIP-134.
+  rpc UpdateMember(UpdateMemberRequest) returns (UpdateMemberResponse);
+  // Removes a member; a member may remove themself. AIP-135.
+  rpc DeleteMember(DeleteMemberRequest) returns (DeleteMemberResponse);
+  // Emails the invitation. Inviting an address again replaces its invitation. AIP-133.
+  rpc CreateInvitation(CreateInvitationRequest) returns (CreateInvitationResponse);
+  // An expired invitation too, until it is pruned 30 days after it expired. AIP-131.
+  rpc GetInvitation(GetInvitationRequest) returns (GetInvitationResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-132.
+  rpc ListInvitations(ListInvitationsRequest) returns (ListInvitationsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Revokes, or declines when the invitation is addressed to the caller. AIP-135.
+  rpc DeleteInvitation(DeleteInvitationRequest) returns (DeleteInvitationResponse);
+}
+
+message CreateMemberRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required: `email` and `role`.
+  Member member = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateMemberResponse {
+  Member member = 1;
+}
+
+message GetMemberRequest {
+  // `projects/{project}/members/{member}`. Required.
+  string name = 1;
+}
+
+message GetMemberResponse {
+  Member member = 1;
+}
+
+message ListMembersRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // An account's address, case-insensitive: only that account's member.
+  string email = 2;
+}
+
+message ListMembersResponse {
+  repeated Member members = 1;
+}
+
+message UpdateMemberRequest {
+  // Required. `name` selects the member; `etag`, when set, must match the current one.
+  Member member = 1;
+  // Paths among `role`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateMemberResponse {
+  Member member = 1;
+}
+
+message DeleteMemberRequest {
+  // `projects/{project}/members/{member}`. Required.
+  string name = 1;
+  // When set, must match the member's current etag.
+  string etag = 2;
+}
+
+message DeleteMemberResponse {}
+
+message CreateInvitationRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  Invitation invitation = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateInvitationResponse {
+  Invitation invitation = 1;
+}
+
+message GetInvitationRequest {
+  // `projects/{project}/invitations/{invitation}`. Required.
+  string name = 1;
+}
+
+message GetInvitationResponse {
+  Invitation invitation = 1;
+}
+
+message ListInvitationsRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Include expired invitations, until they are pruned 30 days after they expired.
+  bool show_expired = 2;
+}
+
+message ListInvitationsResponse {
+  repeated Invitation invitations = 1;
+}
+
+message DeleteInvitationRequest {
+  // `projects/{project}/invitations/{invitation}`. Required.
+  string name = 1;
+}
+
+message DeleteInvitationResponse {}

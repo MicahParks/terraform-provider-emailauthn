@@ -1,0 +1,81 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/email_provider.proto";
+import "google/protobuf/field_mask.proto";
+
+service EmailProviderService {
+  // Not found until one is configured: the error's `etag` metadata is the absent provider's, which
+  // an update sends to create one only if none exists yet. AIP-131, AIP-156.
+  rpc GetEmailProvider(GetEmailProviderRequest) returns (GetEmailProviderResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Creates or changes the configuration: without a mask, replaces all of it; with one, only the
+  // masked fields. AIP-134, AIP-156.
+  rpc UpdateEmailProvider(UpdateEmailProviderRequest) returns (UpdateEmailProviderResponse);
+  // AIP-135.
+  rpc DeleteEmailProvider(DeleteEmailProviderRequest) returns (DeleteEmailProviderResponse);
+  // Sends the project's default email through the provider with sample credentials. AIP-136.
+  rpc SendTestEmail(SendTestEmailRequest) returns (SendTestEmailResponse);
+  // Replaces the token in `webhook_uri`; the old URL stops at once. AIP-136.
+  rpc RotateEmailProviderWebhookToken(RotateEmailProviderWebhookTokenRequest) returns (RotateEmailProviderWebhookTokenResponse);
+}
+
+message GetEmailProviderRequest {
+  // `projects/{project}/emailProvider`. Required.
+  string name = 1;
+}
+
+message GetEmailProviderResponse {
+  EmailProvider email_provider = 1;
+}
+
+message UpdateEmailProviderRequest {
+  // Required. `name` selects the project's provider; `etag`, when set, must match the current one,
+  // or be the absent provider's from GetEmailProvider's not-found error, so the update only creates.
+  EmailProvider email_provider = 1;
+  // Paths among `from_address`, `from_name`, `reply_to`; a kind (`resend`, `ses`, `mailgun`,
+  // `sendgrid`, `postmark`, `smtp`), which replaces the configuration with that kind's, the only way
+  // to create one or switch kinds under a mask; or one field of the stored kind, such as
+  // `resend.webhook_secret` or `smtp.port`. A masked secret left empty is cleared. Unset, the whole
+  // configuration is replaced and secrets left empty are kept.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateEmailProviderResponse {
+  EmailProvider email_provider = 1;
+}
+
+message DeleteEmailProviderRequest {
+  // `projects/{project}/emailProvider`. Required.
+  string name = 1;
+  // When set, must match the provider's current etag.
+  string etag = 2;
+}
+
+message DeleteEmailProviderResponse {}
+
+message SendTestEmailRequest {
+  // `projects/{project}/emailProvider`. Required.
+  string name = 1;
+  // Defaults to the caller's own address.
+  string to = 2;
+}
+
+message SendTestEmailResponse {
+  string provider_message_id = 1;
+}
+
+message RotateEmailProviderWebhookTokenRequest {
+  // `projects/{project}/emailProvider`. Required.
+  string name = 1;
+  // AIP-155.
+  string request_id = 2;
+  // When set, must match the provider's current etag.
+  string etag = 3;
+}
+
+message RotateEmailProviderWebhookTokenResponse {
+  EmailProvider email_provider = 1;
+}

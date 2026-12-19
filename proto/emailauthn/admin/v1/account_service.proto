@@ -1,0 +1,47 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/account.proto";
+
+// The instance's dashboard accounts. Instance admins only, except an account reading itself.
+service AccountService {
+  // AIP-131.
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-132.
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Deletes the account and its memberships. Refused for the last instance admin and for an
+  // account EMAILAUTHN_ADMINS names. AIP-135.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+}
+
+message GetAccountRequest {
+  // `accounts/{account}`. Required.
+  string name = 1;
+}
+
+message GetAccountResponse {
+  Account account = 1;
+}
+
+message ListAccountsRequest {
+  // At most 200. Defaults to 50.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListAccountsResponse {
+  repeated Account accounts = 1;
+  string next_page_token = 2;
+}
+
+message DeleteAccountRequest {
+  // `accounts/{account}`. Required.
+  string name = 1;
+}
+
+message DeleteAccountResponse {}

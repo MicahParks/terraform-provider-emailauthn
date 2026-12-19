@@ -1,0 +1,53 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// What an account may do in a project. An instance admin acts as owner of every project.
+enum MemberRole {
+  MEMBER_ROLE_UNSPECIFIED = 0;
+  // Everything, including managing owners and deleting the project.
+  MEMBER_ROLE_OWNER = 1;
+  // Settings, the email provider, branding, abuse rules, signing keys, members, and invitations.
+  MEMBER_ROLE_ADMIN = 2;
+  // End users, sessions, API keys, redirect URIs, allowed origins, webhooks, OIDC clients, and
+  // captured emails.
+  MEMBER_ROLE_DEVELOPER = 3;
+  // Reads everything except secrets and captured emails.
+  MEMBER_ROLE_VIEWER = 4;
+}
+
+// An account's role in a project.
+message Member {
+  // `projects/{project}/members/{member}`, the last segment the account's ID. Output only.
+  string name = 1;
+  // The account's address. Required by CreateMember, which finds the account by it; output only
+  // otherwise.
+  string email = 2;
+  // Output only.
+  string display_name = 3;
+  MemberRole role = 4;
+  // Output only.
+  google.protobuf.Timestamp create_time = 5;
+  // Output only.
+  google.protobuf.Timestamp update_time = 6;
+  // AIP-154.
+  string etag = 7;
+}
+
+// An offer of a role in a project to an email address. It lets that address sign in.
+message Invitation {
+  // `projects/{project}/invitations/{invitation}`. Output only.
+  string name = 1;
+  string email = 2;
+  MemberRole role = 3;
+  // Output only.
+  string project_display_name = 4;
+  // Output only.
+  string inviter_email = 5;
+  // Output only.
+  google.protobuf.Timestamp create_time = 6;
+  // Past for an expired invitation, which no longer lets the address sign in or join. Output only.
+  google.protobuf.Timestamp expire_time = 7;
+}

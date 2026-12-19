@@ -1,0 +1,70 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/v1/social_identity.proto";
+import "google/protobuf/timestamp.proto";
+
+// The customer's OAuth app at a provider.
+message SocialProvider {
+  // `projects/{project}/socialProviders/{social_provider}`, the last segment the ID. Output only.
+  string name = 1;
+  // `google`, `apple`, …, or a custom slug for OIDC. Lowercase letters, digits, hyphens. Required; immutable.
+  string id = 2;
+  // Required; immutable.
+  emailauthn.v1.SocialProviderKind kind = 3;
+  // The button's label. Defaults to the provider's name.
+  string display_name = 4;
+  bool enabled = 5;
+  // Unknown accounts create users, if sign-ups are on. Defaults to true.
+  bool allow_sign_up = 6;
+  // Apple: the Services ID. Required.
+  string client_id = 7;
+  // Apple: the .p8 private key. Input only.
+  string client_secret = 8;
+  // Output only.
+  bool client_secret_set = 9;
+  oneof settings {
+    AppleSettings apple = 10;
+    MicrosoftSettings microsoft = 11;
+    GitlabSettings gitlab = 12;
+    OidcSettings oidc = 13;
+  }
+  // Register this at the provider. Output only.
+  string callback_uri = 14;
+  // Output only.
+  google.protobuf.Timestamp create_time = 15;
+  // Output only.
+  google.protobuf.Timestamp update_time = 16;
+  // The secret's last four characters, an Apple key's before its PEM footer; empty for a secret
+  // shorter than 12. Output only.
+  string client_secret_hint = 17;
+  // AIP-154.
+  string etag = 18;
+}
+
+message AppleSettings {
+  // Required.
+  string team_id = 1;
+  // Required.
+  string key_id = 2;
+}
+
+message MicrosoftSettings {
+  // `common` (work, school, and personal accounts), `organizations`, `consumers`, or a tenant ID. Defaults to `common`.
+  string tenant = 1;
+}
+
+message GitlabSettings {
+  // A self-managed GitLab. Defaults to `https://gitlab.com`.
+  string base_uri = 1;
+}
+
+message OidcSettings {
+  // `https://…`; discovery at `{issuer}/.well-known/openid-configuration`. Required.
+  string issuer = 1;
+  // Beyond `openid email`.
+  repeated string scopes = 2;
+  // Trust `email` without `email_verified: true`. Off by default; turn on only for an issuer that verifies every address.
+  bool trust_unverified_email = 3;
+}

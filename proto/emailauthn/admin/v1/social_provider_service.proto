@@ -1,0 +1,83 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/social_provider.proto";
+import "google/protobuf/field_mask.proto";
+
+// The customer's OAuth apps that users sign in with.
+service SocialProviderService {
+  // Fetches and checks an OIDC issuer's discovery document. AIP-133.
+  rpc CreateSocialProvider(CreateSocialProviderRequest) returns (CreateSocialProviderResponse);
+  // AIP-131.
+  rpc GetSocialProvider(GetSocialProviderRequest) returns (GetSocialProviderResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-132.
+  rpc ListSocialProviders(ListSocialProvidersRequest) returns (ListSocialProvidersResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134.
+  rpc UpdateSocialProvider(UpdateSocialProviderRequest) returns (UpdateSocialProviderResponse);
+  // Deletes every identity linked through it. Refused while it is the project's only first factor.
+  // AIP-135.
+  rpc DeleteSocialProvider(DeleteSocialProviderRequest) returns (DeleteSocialProviderResponse);
+}
+
+message CreateSocialProviderRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  SocialProvider social_provider = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateSocialProviderResponse {
+  SocialProvider social_provider = 1;
+}
+
+message GetSocialProviderRequest {
+  // `projects/{project}/socialProviders/{social_provider}`. Required.
+  string name = 1;
+}
+
+message GetSocialProviderResponse {
+  SocialProvider social_provider = 1;
+}
+
+message ListSocialProvidersRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+}
+
+message ListSocialProvidersResponse {
+  repeated SocialProvider social_providers = 1;
+}
+
+message UpdateSocialProviderRequest {
+  // Required. `name` selects the provider; `etag`, when set, must match the current one.
+  SocialProvider social_provider = 1;
+  // Paths among `display_name`, `enabled`, `allow_sign_up`, `client_id`, `client_secret`, `apple`,
+  // `microsoft`, `gitlab`, `oidc`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateSocialProviderResponse {
+  SocialProvider social_provider = 1;
+}
+
+message DeleteSocialProviderRequest {
+  // `projects/{project}/socialProviders/{social_provider}`. Required.
+  string name = 1;
+  // Required when any user has linked an identity through it; without it the call is refused and
+  // the error's metadata carries `linked_identity_count`.
+  bool force = 2;
+  // When set, must match the provider's current etag.
+  string etag = 3;
+}
+
+message DeleteSocialProviderResponse {
+  // The linked identities deleted with it.
+  int32 deleted_identity_count = 1;
+}

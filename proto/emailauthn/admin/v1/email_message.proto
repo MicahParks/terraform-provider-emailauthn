@@ -1,0 +1,65 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/branding.proto";
+import "emailauthn/admin/v1/email_provider.proto";
+import "emailauthn/v1/email.proto";
+import "google/protobuf/timestamp.proto";
+
+enum EmailStatus {
+  EMAIL_STATUS_UNSPECIFIED = 0;
+  // The project has no email provider: kept whole in the email log, never sent.
+  EMAIL_STATUS_CAPTURED = 1;
+  // Accepted by the provider.
+  EMAIL_STATUS_SENT = 2;
+  EMAIL_STATUS_DELIVERED = 3;
+  EMAIL_STATUS_BOUNCED = 4;
+  EMAIL_STATUS_COMPLAINED = 5;
+  // The provider refused it.
+  EMAIL_STATUS_FAILED = 6;
+  // Handed to the provider, whose answer has not come back.
+  EMAIL_STATUS_PENDING = 7;
+}
+
+// One email a flow or a notice produced. A sent email keeps its delivery status only; a captured one
+// also keeps the rendered email and its credentials.
+message EmailMessage {
+  // `projects/{project}/emailMessages/{email_message}`.
+  string name = 1;
+  string to = 2;
+  string subject = 3;
+  EmailPurpose purpose = 4;
+  emailauthn.v1.EmailPreset preset = 5;
+  string locale = 6;
+  EmailStatus status = 7;
+  EmailProviderKind provider = 8;
+  string provider_message_id = 9;
+  // The provider's reason for a bounce or a failure.
+  string status_detail = 10;
+  google.protobuf.Timestamp create_time = 11;
+  google.protobuf.Timestamp update_time = 12;
+  // A captured email's, from get only, for a developer or above.
+  string html = 13;
+  string text = 14;
+  string code = 15;
+  string link = 16;
+}
+
+enum SuppressionReason {
+  SUPPRESSION_REASON_UNSPECIFIED = 0;
+  SUPPRESSION_REASON_BOUNCE = 1;
+  SUPPRESSION_REASON_COMPLAINT = 2;
+  SUPPRESSION_REASON_MANUAL = 3;
+}
+
+// An address the project no longer sends to.
+message Suppression {
+  // `projects/{project}/suppressions/{suppression}`. Output only.
+  string name = 1;
+  string email = 2;
+  // Output only for bounces and complaints; manual on create.
+  SuppressionReason reason = 3;
+  // Output only.
+  google.protobuf.Timestamp create_time = 4;
+}

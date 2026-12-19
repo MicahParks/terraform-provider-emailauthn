@@ -1,0 +1,36 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/v1/email.proto";
+import "google/protobuf/timestamp.proto";
+
+// What a project refuses before it sends an email.
+message AbuseRules {
+  // `projects/{project}/abuseRules`. Output only.
+  string name = 1;
+  // Emails one address may be sent per hour, or 0 for no limit. Defaults to 5.
+  int32 challenges_per_email_per_hour = 2;
+  // Emails one IP address may request per hour, or 0 for no limit. Defaults to 30.
+  int32 challenges_per_ip_per_hour = 3;
+  // When set, only these domains may be challenged.
+  repeated string allowed_email_domains = 4;
+  repeated string blocked_email_domains = 5;
+  bool block_disposable_emails = 6;
+  // The CAPTCHA publishable-key and hosted-page flows must carry. `CAPTCHA_PROVIDER_NONE` requires none.
+  emailauthn.v1.CaptchaProvider captcha_provider = 7;
+  // Input only.
+  string captcha_secret = 8;
+  // Output only.
+  bool captcha_secret_set = 9;
+  // Output only.
+  google.protobuf.Timestamp update_time = 10;
+  // Shown to browsers; required with a provider.
+  string captcha_site_key = 11;
+  // Failed passwords, codes, and second factors one IP address may submit per hour across the project, or 0 for no limit. Defaults to 100.
+  int32 failed_sign_ins_per_ip_per_hour = 12;
+  // The secret's last four characters; empty for a secret shorter than 12. Output only.
+  string captcha_secret_hint = 13;
+  // AIP-154.
+  string etag = 14;
+}

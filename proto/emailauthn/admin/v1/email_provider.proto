@@ -1,0 +1,121 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum EmailProviderKind {
+  EMAIL_PROVIDER_KIND_UNSPECIFIED = 0;
+  EMAIL_PROVIDER_KIND_RESEND = 1;
+  EMAIL_PROVIDER_KIND_SES = 2;
+  EMAIL_PROVIDER_KIND_MAILGUN = 3;
+  EMAIL_PROVIDER_KIND_SENDGRID = 4;
+  EMAIL_PROVIDER_KIND_POSTMARK = 5;
+  EMAIL_PROVIDER_KIND_SMTP = 6;
+}
+
+// The customer's own sending account for a project; without one the project's emails are
+// captured, never sent. Secrets are input only: reads return a `…_hint`, the last four characters
+// (empty for a secret shorter than 12), or a `…_set` flag. An update without a mask keeps a secret
+// left empty; one with a mask clears a masked secret left empty.
+message EmailProvider {
+  // `projects/{project}/emailProvider`. Output only.
+  string name = 1;
+  // Output only.
+  EmailProviderKind kind = 2;
+  string from_address = 3;
+  string from_name = 4;
+  string reply_to = 5;
+  oneof config {
+    ResendConfig resend = 6;
+    SesConfig ses = 7;
+    MailgunConfig mailgun = 8;
+    SendgridConfig sendgrid = 9;
+    PostmarkConfig postmark = 10;
+    SmtpConfig smtp = 11;
+  }
+  // Where the provider posts delivery events; the URL holds a token, so it is empty below Admin.
+  // Output only.
+  string webhook_uri = 12;
+  // Output only.
+  google.protobuf.Timestamp update_time = 13;
+  // The last successful test send. Output only.
+  google.protobuf.Timestamp verify_time = 14;
+  // AIP-154. A test send leaves it alone.
+  string etag = 15;
+}
+
+message ResendConfig {
+  string api_key = 1;
+  string api_key_hint = 2;
+  // The webhook's signing secret, `whsec_…`.
+  string webhook_secret = 3;
+  bool webhook_secret_set = 4;
+  string webhook_secret_hint = 5;
+}
+
+message SesConfig {
+  string region = 1;
+  // Required, with `secret_access_key`.
+  string access_key_id = 2;
+  string secret_access_key = 3;
+  string secret_access_key_hint = 4;
+  // The configuration set whose SNS destination posts to `webhook_uri`.
+  string configuration_set = 5;
+  // The SNS topic that posts to `webhook_uri`. Events from any other topic are refused; empty refuses all.
+  string sns_topic_arn = 6;
+}
+
+enum MailgunRegion {
+  MAILGUN_REGION_UNSPECIFIED = 0;
+  MAILGUN_REGION_US = 1;
+  MAILGUN_REGION_EU = 2;
+}
+
+message MailgunConfig {
+  string api_key = 1;
+  string api_key_hint = 2;
+  string domain = 3;
+  MailgunRegion region = 4;
+  string webhook_signing_key = 5;
+  bool webhook_signing_key_set = 6;
+  string webhook_signing_key_hint = 7;
+}
+
+message SendgridConfig {
+  string api_key = 1;
+  string api_key_hint = 2;
+  // The signed event webhook's verification key.
+  string webhook_public_key = 3;
+  bool webhook_public_key_set = 4;
+  string webhook_public_key_hint = 5;
+}
+
+message PostmarkConfig {
+  string server_token = 1;
+  string server_token_hint = 2;
+  // Defaults to `outbound`.
+  string message_stream = 3;
+  // The HTTP Basic credentials set on the Postmark webhook. Events without them are refused; none
+  // stored refuses all.
+  string webhook_username = 4;
+  string webhook_password = 5;
+  bool webhook_password_set = 6;
+  string webhook_password_hint = 7;
+}
+
+enum SmtpSecurity {
+  SMTP_SECURITY_UNSPECIFIED = 0;
+  SMTP_SECURITY_STARTTLS = 1;
+  SMTP_SECURITY_TLS = 2;
+  SMTP_SECURITY_NONE = 3;
+}
+
+message SmtpConfig {
+  string host = 1;
+  int32 port = 2;
+  string username = 3;
+  string password = 4;
+  bool password_set = 5;
+  SmtpSecurity security = 6;
+}

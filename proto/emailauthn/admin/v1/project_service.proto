@@ -1,0 +1,86 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/api_key.proto";
+import "emailauthn/admin/v1/project.proto";
+import "google/protobuf/field_mask.proto";
+
+// The instance's projects.
+service ProjectService {
+  // Creates the project with every writable field the request sets, a signing key, default branding,
+  // sign-in policy, and abuse rules, and its first secret and publishable keys. Instance admins only.
+  // AIP-133.
+  rpc CreateProject(CreateProjectRequest) returns (CreateProjectResponse);
+  // AIP-131.
+  rpc GetProject(GetProjectRequest) returns (GetProjectResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // The projects the caller can see: every project for an instance admin, otherwise those it is a
+  // member of. AIP-132.
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134, AIP-154.
+  rpc UpdateProject(UpdateProjectRequest) returns (UpdateProjectResponse);
+  // Deletes the project with its users, keys, and logs. Owner only. AIP-135, AIP-154.
+  rpc DeleteProject(DeleteProjectRequest) returns (DeleteProjectResponse);
+}
+
+message CreateProjectRequest {
+  // Required: `display_name`. Every other field that is not output only is honored when set, within
+  // UpdateProject's bounds; one left unset takes its default.
+  Project project = 1;
+  // AIP-155.
+  string request_id = 2;
+}
+
+message CreateProjectResponse {
+  Project project = 1;
+  // The first `ea_sk_…`, its `secret` returned only here.
+  ApiKey secret_key = 2;
+  // The first `ea_pk_…`.
+  ApiKey publishable_key = 3;
+}
+
+message GetProjectRequest {
+  // `projects/{project}`. Required.
+  string name = 1;
+}
+
+message GetProjectResponse {
+  Project project = 1;
+}
+
+message ListProjectsRequest {
+  // At most 200. Defaults to 50.
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListProjectsResponse {
+  repeated Project projects = 1;
+  string next_page_token = 2;
+}
+
+message UpdateProjectRequest {
+  // Required. `name` selects the project; `etag`, when set, must match the current one.
+  Project project = 1;
+  // Paths among `redirect_uris`, `allowed_origins`, which a developer may write, and
+  // `display_name`, `challenge_lifetime`, `code_length`, `max_attempts`, `access_token_lifetime`,
+  // `session_lifetime`, `session_idle_lifetime`, which need an admin. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateProjectResponse {
+  Project project = 1;
+}
+
+message DeleteProjectRequest {
+  // `projects/{project}`. Required.
+  string name = 1;
+  // When set, must match the project's current etag.
+  string etag = 2;
+}
+
+message DeleteProjectResponse {}

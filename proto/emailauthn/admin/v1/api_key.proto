@@ -1,0 +1,36 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum ApiKeyKind {
+  API_KEY_KIND_UNSPECIFIED = 0;
+  // `ea_sk_…`: every method, from the customer's backend.
+  API_KEY_KIND_SECRET = 1;
+  // `ea_pk_…`: flows, sessions by refresh token, and the project config; safe in browsers and apps.
+  API_KEY_KIND_PUBLISHABLE = 2;
+}
+
+// A project's key for the product API.
+message ApiKey {
+  // `projects/{project}/apiKeys/{api_key}`. Output only.
+  string name = 1;
+  string display_name = 2;
+  // Required; immutable.
+  ApiKeyKind kind = 3;
+  // Output only.
+  string prefix = 4;
+  // A secret key's is returned once, by create; a publishable key's always. Output only.
+  string secret = 5;
+  // Output only.
+  google.protobuf.Timestamp create_time = 6;
+  // To the hour. Output only.
+  google.protobuf.Timestamp last_use_time = 7;
+  // Output only.
+  google.protobuf.Timestamp revoke_time = 8;
+  // Immutable.
+  google.protobuf.Timestamp expire_time = 9;
+  // Who created it: an address, a token's name, or `bootstrap`. Output only.
+  string creator = 10;
+}

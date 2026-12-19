@@ -1,0 +1,52 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/v1/event.proto";
+import "google/protobuf/timestamp.proto";
+
+// A URL of the customer's that receives a project's events as signed POSTs.
+message WebhookEndpoint {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}`. Output only.
+  string name = 1;
+  string uri = 2;
+  // Empty subscribes to every type.
+  repeated emailauthn.v1.EventType event_types = 3;
+  bool disabled = 4;
+  // Signs deliveries. Returned by create and by rotate only. Output only.
+  string secret = 5;
+  // Output only.
+  google.protobuf.Timestamp create_time = 6;
+  // Output only.
+  google.protobuf.Timestamp update_time = 7;
+  // AIP-154. Rotating the secret changes it.
+  string etag = 8;
+}
+
+enum WebhookDeliveryState {
+  WEBHOOK_DELIVERY_STATE_UNSPECIFIED = 0;
+  WEBHOOK_DELIVERY_STATE_PENDING = 1;
+  WEBHOOK_DELIVERY_STATE_SUCCEEDED = 2;
+  // The last attempt failed and another is scheduled.
+  WEBHOOK_DELIVERY_STATE_RETRYING = 3;
+  // Every attempt failed.
+  WEBHOOK_DELIVERY_STATE_FAILED = 4;
+}
+
+message WebhookDelivery {
+  // `projects/{project}/webhookEndpoints/{webhook_endpoint}/deliveries/{delivery}`.
+  string name = 1;
+  // `events/{event}`.
+  string event = 2;
+  emailauthn.v1.EventType event_type = 3;
+  WebhookDeliveryState state = 4;
+  int32 attempt_count = 5;
+  int32 response_code = 6;
+  // The start of the response body, or the transport error.
+  string response_excerpt = 7;
+  google.protobuf.Timestamp create_time = 8;
+  google.protobuf.Timestamp last_attempt_time = 9;
+  google.protobuf.Timestamp next_attempt_time = 10;
+  // The JSON that was posted.
+  string request_body = 11;
+}

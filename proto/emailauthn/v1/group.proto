@@ -1,0 +1,36 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum GroupAutoJoin {
+  // Same as OFF.
+  GROUP_AUTO_JOIN_UNSPECIFIED = 0;
+  GROUP_AUTO_JOIN_OFF = 1;
+  GROUP_AUTO_JOIN_EVERYONE = 2;
+  // Users whose primary address is in `auto_join_domains`.
+  GROUP_AUTO_JOIN_DOMAINS = 3;
+}
+
+// A set of users, carried as the `groups` claim by UUID so a rename breaks nothing.
+message Group {
+  // `projects/{project}/groups/{group}`. Output only.
+  string name = 1;
+  // Unique in the project, case-insensitively. 1 to 100 characters. Required.
+  string display_name = 2;
+  // At most 500 characters.
+  string description = 3;
+  // Applied once, when a user is created; a change leaves existing users alone.
+  GroupAutoJoin auto_join = 4;
+  // Required for GROUP_AUTO_JOIN_DOMAINS. Subdomains match.
+  repeated string auto_join_domains = 5;
+  // Output only.
+  int32 member_count = 6;
+  // Output only.
+  google.protobuf.Timestamp create_time = 7;
+  // Output only.
+  google.protobuf.Timestamp update_time = 8;
+  // AIP-154. The management API refuses a stale one on update and delete.
+  string etag = 9;
+}

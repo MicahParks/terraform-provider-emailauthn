@@ -1,0 +1,77 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/api_key.proto";
+import "google/protobuf/field_mask.proto";
+
+// A project's keys for the product API. A key's kind and expiry are immutable; only its display
+// name changes.
+service ApiKeyService {
+  // AIP-133.
+  rpc CreateApiKey(CreateApiKeyRequest) returns (CreateApiKeyResponse);
+  // AIP-131.
+  rpc GetApiKey(GetApiKeyRequest) returns (GetApiKeyResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-132.
+  rpc ListApiKeys(ListApiKeysRequest) returns (ListApiKeysResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134.
+  rpc UpdateApiKey(UpdateApiKeyRequest) returns (UpdateApiKeyResponse);
+  // The key stops working at once and stays listed. AIP-136.
+  rpc RevokeApiKey(RevokeApiKeyRequest) returns (RevokeApiKeyResponse);
+}
+
+message CreateApiKeyRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  ApiKey api_key = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateApiKeyResponse {
+  ApiKey api_key = 1;
+}
+
+message GetApiKeyRequest {
+  // `projects/{project}/apiKeys/{api_key}`. Required.
+  string name = 1;
+}
+
+message GetApiKeyResponse {
+  ApiKey api_key = 1;
+}
+
+message ListApiKeysRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  bool show_revoked = 2;
+}
+
+message ListApiKeysResponse {
+  repeated ApiKey api_keys = 1;
+}
+
+message UpdateApiKeyRequest {
+  // Required. `name` selects the key.
+  ApiKey api_key = 1;
+  // Paths among `display_name`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateApiKeyResponse {
+  ApiKey api_key = 1;
+}
+
+message RevokeApiKeyRequest {
+  // `projects/{project}/apiKeys/{api_key}`. Required.
+  string name = 1;
+}
+
+message RevokeApiKeyResponse {
+  ApiKey api_key = 1;
+}

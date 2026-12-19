@@ -1,0 +1,32 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+// Which credentials a sign-in email carries.
+enum EmailPreset {
+  // The project's default preset.
+  EMAIL_PRESET_UNSPECIFIED = 0;
+  // A code first, with a link beneath it.
+  EMAIL_PRESET_CODE_AND_LINK = 1;
+  EMAIL_PRESET_CODE_ONLY = 2;
+  EMAIL_PRESET_LINK_ONLY = 3;
+}
+
+// Who delivers an email's code and link to the user.
+enum EmailDelivery {
+  // Same as `EMAIL_DELIVERY_EMAIL`.
+  EMAIL_DELIVERY_UNSPECIFIED = 0;
+  // The instance sends the email through the project's provider.
+  EMAIL_DELIVERY_EMAIL = 1;
+  // Nothing is sent; the response carries the code and link. Secret key only.
+  EMAIL_DELIVERY_RETURNED = 2;
+}
+
+// The CAPTCHA a project asks of browser callers: a publishable key, a user's access token, or the hosted page.
+enum CaptchaProvider {
+  CAPTCHA_PROVIDER_UNSPECIFIED = 0;
+  CAPTCHA_PROVIDER_NONE = 1;
+  CAPTCHA_PROVIDER_TURNSTILE = 2;
+  CAPTCHA_PROVIDER_RECAPTCHA = 3;
+  CAPTCHA_PROVIDER_HCAPTCHA = 4;
+}

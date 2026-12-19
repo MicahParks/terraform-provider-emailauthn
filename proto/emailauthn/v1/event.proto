@@ -1,0 +1,301 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "emailauthn/v1/session.proto";
+import "emailauthn/v1/user.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// What happened. Webhook endpoints subscribe by type. Each comment is the dotted name sent as the
+// `EmailAuthn-Event` header and stored; the JSON body carries the enum name. The dotted name is the
+// value's name without `EVENT_TYPE_`, lowercased, with a `.` after its resource: the first word,
+// except for the resources of more than one word, `sign_in_policy`, `sign_in`, `api_key`,
+// `email_provider`, `abuse_rules`, `social_provider`, `oidc_client`, `webhook_endpoint`,
+// `signing_key`, `email_message`, `security_events`, `personal_token`, `mcp_connection`, and
+// `encryption_key`, the longest that fits. The management API's ListEventTypes returns every pair.
+enum EventType {
+  EVENT_TYPE_UNSPECIFIED = 0;
+  // Sign-in. `sign_in.succeeded`: a flow completed and authenticated a user.
+  EVENT_TYPE_SIGN_IN_SUCCEEDED = 1;
+  // `sign_in.failed`: a factor was presented and refused; `reason` says why, `detail.factor` which.
+  EVENT_TYPE_SIGN_IN_FAILED = 2;
+  // `sign_in.blocked`: an abuse rule, a CAPTCHA, or the per-IP limit refused the flow; `detail.factor` says which step.
+  EVENT_TYPE_SIGN_IN_BLOCKED = 3;
+  // `sign_in.locked`: a failed-attempt throttle engaged.
+  EVENT_TYPE_SIGN_IN_LOCKED = 4;
+  // Email factor. `challenge.created`
+  EVENT_TYPE_CHALLENGE_CREATED = 5;
+  // `challenge.verified`
+  EVENT_TYPE_CHALLENGE_VERIFIED = 6;
+  // `challenge.failed`: every attempt was spent.
+  EVENT_TYPE_CHALLENGE_FAILED = 7;
+  // Email delivery. `email.sent`
+  EVENT_TYPE_EMAIL_SENT = 8;
+  // `email.delivered`
+  EVENT_TYPE_EMAIL_DELIVERED = 9;
+  // `email.bounced`
+  EVENT_TYPE_EMAIL_BOUNCED = 10;
+  // `email.complained`
+  EVENT_TYPE_EMAIL_COMPLAINED = 11;
+  // `email.failed`
+  EVENT_TYPE_EMAIL_FAILED = 12;
+  // Users. `user.created`; `detail.source`: sign_in, api, import, social.
+  EVENT_TYPE_USER_CREATED = 13;
+  // `user.updated`; `detail.fields` names what changed.
+  EVENT_TYPE_USER_UPDATED = 14;
+  // `user.deleted`
+  EVENT_TYPE_USER_DELETED = 15;
+  // `user.blocked`
+  EVENT_TYPE_USER_BLOCKED = 16;
+  // `user.unblocked`
+  EVENT_TYPE_USER_UNBLOCKED = 17;
+  // `user.events_redacted`: a deleted user's events were redacted; `detail.events` counts them.
+  EVENT_TYPE_USER_EVENTS_REDACTED = 18;
+  // `user.email_added`
+  EVENT_TYPE_USER_EMAIL_ADDED = 19;
+  // `user.email_verified`
+  EVENT_TYPE_USER_EMAIL_VERIFIED = 20;
+  // `user.email_removed`
+  EVENT_TYPE_USER_EMAIL_REMOVED = 21;
+  // `user.primary_email_changed`
+  EVENT_TYPE_USER_PRIMARY_EMAIL_CHANGED = 22;
+  // Credentials. `password.set`: by the secret key, an admin, an import, or at sign-up.
+  EVENT_TYPE_PASSWORD_SET = 23;
+  // `password.changed`: by the user.
+  EVENT_TYPE_PASSWORD_CHANGED = 24;
+  // `password.reset`: by a RESET_PASSWORD flow.
+  EVENT_TYPE_PASSWORD_RESET = 25;
+  // `password.removed`
+  EVENT_TYPE_PASSWORD_REMOVED = 26;
+  // `password.change_required`: `detail.cause` required or breached.
+  EVENT_TYPE_PASSWORD_CHANGE_REQUIRED = 27;
+  // `mfa.totp_enrolled`
+  EVENT_TYPE_MFA_TOTP_ENROLLED = 28;
+  // `mfa.totp_removed`
+  EVENT_TYPE_MFA_TOTP_REMOVED = 29;
+  // `mfa.recovery_codes_generated`
+  EVENT_TYPE_MFA_RECOVERY_CODES_GENERATED = 30;
+  // `mfa.recovery_code_used`
+  EVENT_TYPE_MFA_RECOVERY_CODE_USED = 31;
+  // `mfa.recovery_codes_removed`: an admin's credential reset deleted them; `detail.count`.
+  EVENT_TYPE_MFA_RECOVERY_CODES_REMOVED = 32;
+  // `passkey.registered`
+  EVENT_TYPE_PASSKEY_REGISTERED = 33;
+  // `passkey.removed`
+  EVENT_TYPE_PASSKEY_REMOVED = 34;
+  // `passkey.sign_count_regressed`: a possible cloned authenticator.
+  EVENT_TYPE_PASSKEY_SIGN_COUNT_REGRESSED = 35;
+  // `social.linked`
+  EVENT_TYPE_SOCIAL_LINKED = 36;
+  // `social.unlinked`
+  EVENT_TYPE_SOCIAL_UNLINKED = 37;
+  // Sessions. `session.created`: by a flow or by the OIDC token endpoint; `detail.kind` app or browser.
+  EVENT_TYPE_SESSION_CREATED = 38;
+  // `session.revoked`; `detail.cause` as SessionRevokeCause, or `address_proven` when the first emailed proof
+  // of an address ended them.
+  EVENT_TYPE_SESSION_REVOKED = 39;
+  // `session.reuse_detected`
+  EVENT_TYPE_SESSION_REUSE_DETECTED = 40;
+  // `session.reauthenticated`: a step-up completed.
+  EVENT_TYPE_SESSION_REAUTHENTICATED = 41;
+  // Groups. `group.created`
+  EVENT_TYPE_GROUP_CREATED = 42;
+  // `group.updated`
+  EVENT_TYPE_GROUP_UPDATED = 43;
+  // `group.deleted`
+  EVENT_TYPE_GROUP_DELETED = 44;
+  // `group.member_added`
+  EVENT_TYPE_GROUP_MEMBER_ADDED = 45;
+  // `group.member_removed`
+  EVENT_TYPE_GROUP_MEMBER_REMOVED = 46;
+  // OIDC. `oidc.authorize_failed`, written only once the client is known.
+  EVENT_TYPE_OIDC_AUTHORIZE_FAILED = 47;
+  // `oidc.token_failed`
+  EVENT_TYPE_OIDC_TOKEN_FAILED = 48;
+  // `oidc.access_denied`: outside the client's allowed groups.
+  EVENT_TYPE_OIDC_ACCESS_DENIED = 49;
+  // `oidc.logout`
+  EVENT_TYPE_OIDC_LOGOUT = 50;
+  // Configuration. `project.created`
+  EVENT_TYPE_PROJECT_CREATED = 51;
+  // `project.updated`
+  EVENT_TYPE_PROJECT_UPDATED = 52;
+  // `project.deleted`
+  EVENT_TYPE_PROJECT_DELETED = 53;
+  // `member.added`
+  EVENT_TYPE_MEMBER_ADDED = 54;
+  // `member.updated`
+  EVENT_TYPE_MEMBER_UPDATED = 55;
+  // `member.removed`
+  EVENT_TYPE_MEMBER_REMOVED = 56;
+  // `invitation.created`
+  EVENT_TYPE_INVITATION_CREATED = 57;
+  // `invitation.deleted`
+  EVENT_TYPE_INVITATION_DELETED = 58;
+  // `invitation.accepted`
+  EVENT_TYPE_INVITATION_ACCEPTED = 59;
+  // `api_key.created`
+  EVENT_TYPE_API_KEY_CREATED = 60;
+  // `api_key.revoked`
+  EVENT_TYPE_API_KEY_REVOKED = 61;
+  // `api_key.updated`: renamed; `detail.fields`.
+  EVENT_TYPE_API_KEY_UPDATED = 62;
+  // `email_provider.updated`
+  EVENT_TYPE_EMAIL_PROVIDER_UPDATED = 63;
+  // `email_provider.deleted`
+  EVENT_TYPE_EMAIL_PROVIDER_DELETED = 64;
+  // `email_provider.tested`
+  EVENT_TYPE_EMAIL_PROVIDER_TESTED = 65;
+  // `branding.updated`: branding, logos, or template copy.
+  EVENT_TYPE_BRANDING_UPDATED = 66;
+  // `sign_in_policy.updated`
+  EVENT_TYPE_SIGN_IN_POLICY_UPDATED = 67;
+  // `abuse_rules.updated`
+  EVENT_TYPE_ABUSE_RULES_UPDATED = 68;
+  // `social_provider.created`
+  EVENT_TYPE_SOCIAL_PROVIDER_CREATED = 69;
+  // `social_provider.updated`
+  EVENT_TYPE_SOCIAL_PROVIDER_UPDATED = 70;
+  // `social_provider.deleted`
+  EVENT_TYPE_SOCIAL_PROVIDER_DELETED = 71;
+  // `oidc_client.created`
+  EVENT_TYPE_OIDC_CLIENT_CREATED = 72;
+  // `oidc_client.updated`
+  EVENT_TYPE_OIDC_CLIENT_UPDATED = 73;
+  // `oidc_client.deleted`
+  EVENT_TYPE_OIDC_CLIENT_DELETED = 74;
+  // `oidc_client.secret_created`
+  EVENT_TYPE_OIDC_CLIENT_SECRET_CREATED = 75;
+  // `oidc_client.secret_deleted`
+  EVENT_TYPE_OIDC_CLIENT_SECRET_DELETED = 76;
+  // `webhook_endpoint.created`
+  EVENT_TYPE_WEBHOOK_ENDPOINT_CREATED = 77;
+  // `webhook_endpoint.updated`
+  EVENT_TYPE_WEBHOOK_ENDPOINT_UPDATED = 78;
+  // `webhook_endpoint.deleted`
+  EVENT_TYPE_WEBHOOK_ENDPOINT_DELETED = 79;
+  // `webhook_endpoint.secret_rotated`
+  EVENT_TYPE_WEBHOOK_ENDPOINT_SECRET_ROTATED = 80;
+  // `signing_key.rotated`
+  EVENT_TYPE_SIGNING_KEY_ROTATED = 81;
+  // `suppression.created`: by hand, or by a permanent bounce or a complaint (`detail.reason`).
+  EVENT_TYPE_SUPPRESSION_CREATED = 82;
+  // `suppression.deleted`
+  EVENT_TYPE_SUPPRESSION_DELETED = 83;
+  // Data access. `users.exported`
+  EVENT_TYPE_USERS_EXPORTED = 84;
+  // `email_message.viewed`: a stored email, its code and link included, was opened.
+  EVENT_TYPE_EMAIL_MESSAGE_VIEWED = 85;
+  // `security_events.exported`
+  EVENT_TYPE_SECURITY_EVENTS_EXPORTED = 86;
+  // Instance. `account.created`
+  EVENT_TYPE_ACCOUNT_CREATED = 87;
+  // `account.updated`
+  EVENT_TYPE_ACCOUNT_UPDATED = 88;
+  // `account.deleted`
+  EVENT_TYPE_ACCOUNT_DELETED = 89;
+  // `personal_token.created`
+  EVENT_TYPE_PERSONAL_TOKEN_CREATED = 90;
+  // `personal_token.revoked`
+  EVENT_TYPE_PERSONAL_TOKEN_REVOKED = 91;
+  // `mcp_connection.approved`
+  EVENT_TYPE_MCP_CONNECTION_APPROVED = 92;
+  // `mcp_connection.deleted`
+  EVENT_TYPE_MCP_CONNECTION_DELETED = 93;
+  // `instance.started`: `detail.version`, and `detail.previous_version` after an upgrade.
+  EVENT_TYPE_INSTANCE_STARTED = 94;
+  // `instance.config_changed`: `detail.variables` names what changed, never values.
+  EVENT_TYPE_INSTANCE_CONFIG_CHANGED = 95;
+  // `license.changed`: the instance started under another license than at its last start.
+  EVENT_TYPE_LICENSE_CHANGED = 96;
+  // `encryption_key.forgotten`: `emailauthn forget-key` dropped what a lost key sealed; `detail` counts it.
+  EVENT_TYPE_ENCRYPTION_KEY_FORGOTTEN = 97;
+}
+
+enum EventOutcome {
+  EVENT_OUTCOME_UNSPECIFIED = 0;
+  EVENT_OUTCOME_SUCCESS = 1;
+  EVENT_OUTCOME_FAILURE = 2;
+}
+
+enum EventSource {
+  EVENT_SOURCE_UNSPECIFIED = 0;
+  // The product API.
+  EVENT_SOURCE_API = 1;
+  EVENT_SOURCE_HOSTED = 2;
+  EVENT_SOURCE_DASHBOARD = 3;
+  EVENT_SOURCE_ADMIN_API = 4;
+  EVENT_SOURCE_MCP = 5;
+  // The OIDC endpoints.
+  EVENT_SOURCE_OIDC = 6;
+  // The instance itself: boot, the janitor, delivery events.
+  EVENT_SOURCE_SYSTEM = 7;
+}
+
+enum EventActorKind {
+  EVENT_ACTOR_KIND_UNSPECIFIED = 0;
+  // An end user acting for themselves.
+  EVENT_ACTOR_KIND_USER = 1;
+  // A dashboard account, through the dashboard or the MCP server.
+  EVENT_ACTOR_KIND_ACCOUNT = 2;
+  EVENT_ACTOR_KIND_API_KEY = 3;
+  EVENT_ACTOR_KIND_PERSONAL_TOKEN = 4;
+  EVENT_ACTOR_KIND_BOOTSTRAP_TOKEN = 5;
+  EVENT_ACTOR_KIND_SYSTEM = 6;
+  // Someone not yet identified: a failed sign-in for an unknown address.
+  EVENT_ACTOR_KIND_ANONYMOUS = 7;
+}
+
+// Who acted, captured as text when the event was written.
+message EventActor {
+  EventActorKind kind = 1;
+  // The user's, account's, key's, or token's UUID.
+  string id = 2;
+  // An address, or a key's display name and prefix.
+  string label = 3;
+  // The MCP client that acted for an account.
+  string agent = 4;
+}
+
+// What was acted on, captured as text.
+message EventTarget {
+  // `user`, `session`, `api_key`, `oidc_client`, and so on.
+  string type = 1;
+  string id = 2;
+  string label = 3;
+  // Its resource name when it was written.
+  string resource = 4;
+}
+
+// One security event: a webhook body as proto3 JSON, a row of the log, a line of an export.
+message Event {
+  // `events/{event}`. Stable across webhook retries.
+  string name = 1;
+  EventType type = 2;
+  google.protobuf.Timestamp create_time = 3;
+  // `projects/{project}`; empty for an instance event.
+  string project = 4;
+  EventOutcome outcome = 5;
+  // A failure's ErrorReason without its prefix, lowercased (`code_incorrect`); empty for a success.
+  string reason = 6;
+  EventActor actor = 7;
+  EventTarget target = 8;
+  // The address the event concerns.
+  string email = 9;
+  // `projects/{project}/users/{user}` the event concerns; kept after the user is deleted.
+  string end_user = 10;
+  // The user when the event was written, in webhook bodies only, without `emails`, `groups`, or `credentials`.
+  User user = 11;
+  // In webhook bodies for session events only.
+  Session session = 12;
+  string ip_address = 13;
+  string user_agent = 14;
+  // The request ID in that request's error details and the instance's log.
+  string request_id = 15;
+  EventSource source = 16;
+  // The OIDC client's ID.
+  string oidc_client_id = 17;
+  // Type-specific fields, such as `factor`, `amr`, `aal`, `provider`, `new_device`, `fields`, `cause`. Never a secret.
+  google.protobuf.Struct detail = 18;
+}

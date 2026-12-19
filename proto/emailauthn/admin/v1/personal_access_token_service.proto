@@ -1,0 +1,32 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/account.proto";
+
+// Lists and revokes personal access tokens. A token is created only in the dashboard: a token
+// cannot mint tokens.
+service PersonalAccessTokenService {
+  // An account's own; instance admins any account's. AIP-132.
+  rpc ListPersonalAccessTokens(ListPersonalAccessTokensRequest) returns (ListPersonalAccessTokensResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Revokes the token at once. AIP-135.
+  rpc DeletePersonalAccessToken(DeletePersonalAccessTokenRequest) returns (DeletePersonalAccessTokenResponse);
+}
+
+message ListPersonalAccessTokensRequest {
+  // `accounts/{account}`. Required.
+  string parent = 1;
+}
+
+message ListPersonalAccessTokensResponse {
+  repeated PersonalAccessToken personal_access_tokens = 1;
+}
+
+message DeletePersonalAccessTokenRequest {
+  // `accounts/{account}/personalAccessTokens/{personal_access_token}`. Required.
+  string name = 1;
+}
+
+message DeletePersonalAccessTokenResponse {}

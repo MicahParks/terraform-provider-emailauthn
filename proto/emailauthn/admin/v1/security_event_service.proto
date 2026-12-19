@@ -1,0 +1,71 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/admin/v1/security_event.proto";
+import "emailauthn/admin/v1/user.proto";
+import "emailauthn/v1/event.proto";
+
+// The security log of a project, of every project the caller can see, or of the instance.
+service SecurityEventService {
+  // Newest first. POST only: the filter may carry an address. AIP-132.
+  rpc ListSecurityEvents(ListSecurityEventsRequest) returns (ListSecurityEventsResponse);
+  // One event by name. AIP-131.
+  rpc GetSecurityEvent(GetSecurityEventRequest) returns (GetSecurityEventResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // One page of an export, the same filter as List; writes `security_events.exported` once per export. AIP-136.
+  rpc ExportSecurityEvents(ExportSecurityEventsRequest) returns (ExportSecurityEventsResponse);
+  // Every event type this instance writes with its dotted name, so a client converts names it has
+  // no copy of. Any caller. AIP-132.
+  rpc ListEventTypes(ListEventTypesRequest) returns (ListEventTypesResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message ListSecurityEventsRequest {
+  // `projects/{project}`, `projects/-` (every project the caller can see), or `instance` (instance admins). Required.
+  string parent = 1;
+  SecurityEventFilter filter = 2;
+  // At most 500. Defaults to 100.
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message ListSecurityEventsResponse {
+  repeated emailauthn.v1.Event events = 1;
+  string next_page_token = 2;
+}
+
+message GetSecurityEventRequest {
+  // `events/{event}`. Required.
+  string name = 1;
+}
+
+message GetSecurityEventResponse {
+  emailauthn.v1.Event event = 1;
+}
+
+message ExportSecurityEventsRequest {
+  // As ListSecurityEventsRequest. Required.
+  string parent = 1;
+  SecurityEventFilter filter = 2;
+  // Required.
+  ExportFormat format = 3;
+  // At most 5000. Defaults to 5000.
+  int32 page_size = 4;
+  string page_token = 5;
+}
+
+message ExportSecurityEventsResponse {
+  // This page's rows; the first page of CSV starts with the header.
+  bytes content = 1;
+  string next_page_token = 2;
+}
+
+message ListEventTypesRequest {}
+
+message ListEventTypesResponse {
+  // In enum order.
+  repeated EventTypeName event_types = 1;
+}

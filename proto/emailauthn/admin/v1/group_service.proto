@@ -1,0 +1,107 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/v1/group.proto";
+import "google/protobuf/field_mask.proto";
+
+// A project's groups and their group members, with the same `emailauthn.v1.Group` the product API returns.
+// Group members are listed with `ListProjectUsers(group)`.
+service ProjectGroupService {
+  // AIP-133.
+  rpc CreateProjectGroup(CreateProjectGroupRequest) returns (CreateProjectGroupResponse);
+  // AIP-131.
+  rpc GetProjectGroup(GetProjectGroupRequest) returns (GetProjectGroupResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // Ordered by display name. AIP-132.
+  rpc ListProjectGroups(ListProjectGroupsRequest) returns (ListProjectGroupsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // AIP-134.
+  rpc UpdateProjectGroup(UpdateProjectGroupRequest) returns (UpdateProjectGroupResponse);
+  // Refused while an OIDC client admits only listed groups and this is one of them. AIP-135.
+  rpc DeleteProjectGroup(DeleteProjectGroupRequest) returns (DeleteProjectGroupResponse);
+  // Adds up to 100 users; already a group member is not an error. AIP-136.
+  rpc AddProjectGroupMembers(AddProjectGroupMembersRequest) returns (AddProjectGroupMembersResponse);
+  // Removes up to 100 users; not a group member is not an error. AIP-136.
+  rpc RemoveProjectGroupMembers(RemoveProjectGroupMembersRequest) returns (RemoveProjectGroupMembersResponse);
+}
+
+message CreateProjectGroupRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // Required.
+  emailauthn.v1.Group group = 2;
+  // AIP-155.
+  string request_id = 3;
+}
+
+message CreateProjectGroupResponse {
+  emailauthn.v1.Group group = 1;
+}
+
+message GetProjectGroupRequest {
+  // `projects/{project}/groups/{group}`. Required.
+  string name = 1;
+}
+
+message GetProjectGroupResponse {
+  emailauthn.v1.Group group = 1;
+}
+
+message ListProjectGroupsRequest {
+  // `projects/{project}`. Required.
+  string parent = 1;
+  // At most 200. Defaults to 50.
+  int32 page_size = 2;
+  string page_token = 3;
+}
+
+message ListProjectGroupsResponse {
+  repeated emailauthn.v1.Group groups = 1;
+  string next_page_token = 2;
+}
+
+message UpdateProjectGroupRequest {
+  // Required. `name`, `projects/{project}/groups/{group}`, selects the group; `etag`, when set, must
+  // match the current one.
+  emailauthn.v1.Group group = 1;
+  // Paths among `display_name`, `description`, `auto_join`, `auto_join_domains`. Required.
+  google.protobuf.FieldMask update_mask = 2;
+}
+
+message UpdateProjectGroupResponse {
+  emailauthn.v1.Group group = 1;
+}
+
+message DeleteProjectGroupRequest {
+  // `projects/{project}/groups/{group}`. Required.
+  string name = 1;
+  // When set, must match the group's current etag.
+  string etag = 2;
+}
+
+message DeleteProjectGroupResponse {}
+
+message AddProjectGroupMembersRequest {
+  // `projects/{project}/groups/{group}`. Required.
+  string group = 1;
+  // `projects/{project}/users/{user}`, 1 to 100. Required.
+  repeated string users = 2;
+}
+
+message AddProjectGroupMembersResponse {
+  emailauthn.v1.Group group = 1;
+}
+
+message RemoveProjectGroupMembersRequest {
+  // `projects/{project}/groups/{group}`. Required.
+  string group = 1;
+  // `projects/{project}/users/{user}`, 1 to 100. Required.
+  repeated string users = 2;
+}
+
+message RemoveProjectGroupMembersResponse {
+  emailauthn.v1.Group group = 1;
+}

@@ -1,0 +1,79 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "emailauthn/v1/email.proto";
+import "emailauthn/v1/flow.proto";
+import "emailauthn/v1/social_identity.proto";
+import "google/protobuf/duration.proto";
+
+enum MfaMode {
+  MFA_MODE_UNSPECIFIED = 0;
+  MFA_MODE_OFF = 1;
+  // Users who enrolled a second factor must use it.
+  MFA_MODE_OPTIONAL = 2;
+  // Every user must, and enrolls one at sign-in when they have none.
+  MFA_MODE_REQUIRED = 3;
+}
+
+// What a sign-in page needs to render: methods, branding, CAPTCHA. Public; never about a user.
+message ProjectConfig {
+  // `projects/{project}/projectConfig`. Output only.
+  string name = 1;
+  string product_name = 2;
+  // `#rrggbb`.
+  string brand_color = 3;
+  // The text color that reads on `brand_color`.
+  string brand_text_color = 4;
+  string logo_uri = 5;
+  string logo_dark_uri = 6;
+  // A square icon for favicons; empty when none was uploaded.
+  string icon_uri = 7;
+  // Enabled first factors: EMAIL_CODE and EMAIL_LINK per the preset, PASSWORD, PASSKEY, SOCIAL.
+  repeated AuthFactor first_factors = 8;
+  EmailPreset email_preset = 9;
+  PasswordRules password = 10;
+  PasskeyConfig passkeys = 11;
+  repeated SocialProviderSummary social_providers = 12;
+  MfaMode mfa = 13;
+  // Factors that may be a second factor: TOTP, PASSKEY, and RECOVERY_CODE.
+  repeated AuthFactor second_factors = 14;
+  bool sign_ups_enabled = 15;
+  CaptchaConfig captcha = 16;
+  ProjectLinks links = 17;
+  // BCP 47 tags the hosted page and emails are written in.
+  repeated string locales = 18;
+  // How recent a sign-in sensitive self-service needs.
+  google.protobuf.Duration reauthentication_window = 19;
+  // A user has exactly one address, changed with a CHANGE_EMAIL flow.
+  bool one_email_per_user = 20;
+}
+
+message PasswordRules {
+  int32 min_length = 1;
+  int32 max_length = 2;
+}
+
+message PasskeyConfig {
+  bool enabled = 1;
+  string rp_id = 2;
+}
+
+message SocialProviderSummary {
+  // Such as `google`.
+  string id = 1;
+  SocialProviderKind kind = 2;
+  // The button's label.
+  string display_name = 3;
+}
+
+message CaptchaConfig {
+  CaptchaProvider provider = 1;
+  string site_key = 2;
+}
+
+message ProjectLinks {
+  string terms_uri = 1;
+  string privacy_uri = 2;
+  string support_uri = 3;
+}

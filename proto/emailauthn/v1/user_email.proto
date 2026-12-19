@@ -1,0 +1,33 @@
+edition = "2024";
+
+package emailauthn.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum UserEmailSource {
+  USER_EMAIL_SOURCE_UNSPECIFIED = 0;
+  // Proven by the flow that created the user.
+  USER_EMAIL_SOURCE_SIGN_IN = 1;
+  USER_EMAIL_SOURCE_API = 2;
+  USER_EMAIL_SOURCE_IMPORT = 3;
+  // Proven by the user through a VERIFY_EMAIL or CHANGE_EMAIL flow.
+  USER_EMAIL_SOURCE_SELF = 4;
+  // Asserted verified by a social provider.
+  USER_EMAIL_SOURCE_SOCIAL = 5;
+}
+
+// One address of a user, the primary or a verified other. The user signs in with any of them.
+message UserEmail {
+  // `projects/{project}/users/{user}/emails/{user_email}`. Output only.
+  string name = 1;
+  // Lowercased; immutable.
+  string address = 2;
+  // When it was proven. Unset only on a primary address the user has not proven yet. Output only.
+  google.protobuf.Timestamp verify_time = 3;
+  // Output only; change with SetPrimaryUserEmail or ChangeUserEmail.
+  bool primary = 4;
+  // Output only.
+  google.protobuf.Timestamp create_time = 5;
+  // Output only.
+  UserEmailSource source = 6;
+}

@@ -1,0 +1,70 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "emailauthn/v1/email.proto";
+import "emailauthn/v1/project_config.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+enum PasswordAtSignUp {
+  PASSWORD_AT_SIGN_UP_UNSPECIFIED = 0;
+  // New users sign in by email; they may set a password later.
+  PASSWORD_AT_SIGN_UP_OFF = 1;
+  // Offered after the address is proven; `skip` declines.
+  PASSWORD_AT_SIGN_UP_OPTIONAL = 2;
+  PASSWORD_AT_SIGN_UP_REQUIRED = 3;
+}
+
+// How a project's users sign in.
+message SignInPolicy {
+  // `projects/{project}/signInPolicy`. Output only.
+  string name = 1;
+  // Codes and links. Defaults to true.
+  bool email_enabled = 2;
+  emailauthn.v1.EmailPreset email_preset = 3;
+  bool password_enabled = 4;
+  // 8 to 64; defaults to 15. A user with a second factor needs only 8.
+  int32 password_min_length = 5;
+  // Checks new passwords, and stored ones at sign-in every 30 days, against the Have I Been Pwned range API. Off by default: it calls a third party.
+  bool password_breach_check = 6;
+  PasswordAtSignUp password_at_sign_up = 7;
+  bool passkey_enabled = 8;
+  // The relying party passkeys bind to: the instance host or a registrable suffix of it or of an allowed origin. Refused while passkeys exist under another.
+  string passkey_rp_id = 9;
+  // A passkey with user verification passes MFA alone. Defaults to true.
+  bool passkey_satisfies_mfa = 10;
+  // Offer a passkey after an email or password sign-in. Defaults to true.
+  bool passkey_enrollment_prompt = 11;
+  emailauthn.v1.MfaMode mfa = 12;
+  // Which second factors count; at least one when MFA is not off.
+  bool mfa_totp = 13;
+  bool mfa_passkey = 14;
+  // Unknown addresses create users. Defaults to true.
+  bool sign_ups_enabled = 15;
+  // A provider-verified address that matches a verified address links without asking. Defaults to true.
+  bool auto_link_social = 16;
+  // How recent a sign-in sensitive self-service needs. 1 minute to 24 hours; defaults to 10 minutes.
+  google.protobuf.Duration reauthentication_window = 17;
+  // Email users when a password, address, or factor changes. Defaults to true.
+  bool security_notices = 18;
+  // Email users on a sign-in from a device not seen in 90 days. Defaults to false.
+  bool new_device_notices = 19;
+  // Output only.
+  google.protobuf.Timestamp update_time = 20;
+  // Which surfaces the RP ID serves, for the form. Output only.
+  repeated PasskeyOrigin passkey_origins = 21;
+  // AIP-154.
+  string etag = 22;
+  // A user has exactly one address. Defaults to true; refused while any user has more.
+  bool one_email_per_user = 23;
+}
+
+message PasskeyOrigin {
+  // An allowed origin or the hosted page's.
+  string origin = 1;
+  // False: it is not on the RP ID's registrable domain and needs the `/.well-known/webauthn` document from GetPasskeyRelatedOrigins, served by the RP ID's host.
+  bool same_site = 2;
+  // True: browsers ignore it, since the related origins document that lists it names five registrable domains before it (WebAuthn Level 3, Related Origin Requests).
+  bool past_label_limit = 3;
+}

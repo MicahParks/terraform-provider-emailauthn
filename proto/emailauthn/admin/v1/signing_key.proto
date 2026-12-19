@@ -1,0 +1,46 @@
+edition = "2024";
+
+package emailauthn.admin.v1;
+
+import "google/protobuf/timestamp.proto";
+
+enum SigningKeyAlgorithm {
+  SIGNING_KEY_ALGORITHM_UNSPECIFIED = 0;
+  // RSA 2048 with SHA-256. Every JWT and OpenID Connect library verifies it.
+  SIGNING_KEY_ALGORITHM_RS256 = 1;
+  // ECDSA P-256 with SHA-256. Smaller than RS256 and widely verified.
+  SIGNING_KEY_ALGORITHM_ES256 = 2;
+  // Ed25519. Smaller and faster; not every relying party verifies it.
+  SIGNING_KEY_ALGORITHM_EDDSA = 3;
+}
+
+enum SigningKeyState {
+  SIGNING_KEY_STATE_UNSPECIFIED = 0;
+  // Signs new tokens.
+  SIGNING_KEY_STATE_ACTIVE = 1;
+  // Signs nothing; still published so tokens it signed keep verifying.
+  SIGNING_KEY_STATE_RETIRING = 2;
+  // Removed from the key set.
+  SIGNING_KEY_STATE_RETIRED = 3;
+  // Published; signs from `activate_time`, so verifiers that cache the key set have it first.
+  SIGNING_KEY_STATE_PENDING = 4;
+}
+
+message SigningKey {
+  // `projects/{project}/signingKeys/{signing_key}`. Output only.
+  string name = 1;
+  // The JWT `kid`. Output only.
+  string key_id = 2;
+  // Output only.
+  SigningKeyAlgorithm algorithm = 3;
+  // Output only.
+  SigningKeyState state = 4;
+  // Output only.
+  google.protobuf.Timestamp create_time = 5;
+  // When a retiring key leaves the key set. Output only.
+  google.protobuf.Timestamp retire_time = 6;
+  // The public key as a JWK. Output only.
+  string public_jwk = 7;
+  // When the key starts or started signing. Output only.
+  google.protobuf.Timestamp activate_time = 8;
+}
