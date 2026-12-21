@@ -66,8 +66,8 @@ type AccountServiceClient interface {
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 	// AIP-132.
 	ListAccounts(context.Context, *v1.ListAccountsRequest) (*v1.ListAccountsResponse, error)
-	// Deletes the account and its memberships. Refused for the last instance admin and for an
-	// account EMAILAUTHN_ADMINS names. AIP-135.
+	// Deletes the account and its memberships. Refused for the last instance admin, for an
+	// account EMAILAUTHN_ADMINS names, and for a project's only owner. AIP-135.
 	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 }
 
@@ -83,8 +83,8 @@ type AccountServiceHandler interface {
 	GetAccount(context.Context, *v1.GetAccountRequest) (*v1.GetAccountResponse, error)
 	// AIP-132.
 	ListAccounts(context.Context, *v1.ListAccountsRequest) (*v1.ListAccountsResponse, error)
-	// Deletes the account and its memberships. Refused for the last instance admin and for an
-	// account EMAILAUTHN_ADMINS names. AIP-135.
+	// Deletes the account and its memberships. Refused for the last instance admin, for an
+	// account EMAILAUTHN_ADMINS names, and for a project's only owner. AIP-135.
 	DeleteAccount(context.Context, *v1.DeleteAccountRequest) (*v1.DeleteAccountResponse, error)
 }
 
